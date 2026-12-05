@@ -4,9 +4,11 @@ import { ArrowRight, Database, GitMerge, Laptop, Layers, Radio, RotateCcw, Shiel
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/layout";
+import { StageTrack } from "@/components/stage-track";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Badge, Card } from "@/components/ui/primitives";
+import { chapters } from "@/features/demo/demo-guide";
 import { useAuth } from "@/lib/auth";
 
 const base = createSampleDocument("Sales analytics");
@@ -56,9 +58,9 @@ function Playground() {
 }
 
 const features = [
-  { icon: Layers, title: "Operational context, not just files", text: "Stage, selection, scroll, open panels, half-filled dialogs, unsaved notes and calculations." },
-  { icon: WifiOff, title: "Offline first", text: "Every edit lands in IndexedDB before anything touches the network." },
-  { icon: GitMerge, title: "Field-level conflicts", text: "Independent edits merge. Competing edits are both preserved until you choose." },
+  { icon: Layers, title: "More than saved files", text: "Your step, selection, scroll, open panels, half-filled dialogs, notes and calculations." },
+  { icon: WifiOff, title: "Works offline", text: "Every edit is saved on your device first, then sent when you are connected." },
+  { icon: GitMerge, title: "Nothing silently overwritten", text: "Separate edits combine. Competing edits are both kept until you choose." },
   { icon: RotateCcw, title: "Honest recovery", text: "A confidence score and a list of what could not be reconstructed." },
 ];
 
@@ -90,56 +92,63 @@ export default function Landing() {
           )}
         </nav>
       </header>
-      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="py-20 text-center">
-        <Badge tone="primary">Websites that resume themselves</Badge>
-        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-semibold tracking-tight md:text-6xl">Your work never loses its place.</h1>
-        <p className="mx-auto mt-5 max-w-xl text-base text-muted">StateSync reconstructs your entire working context across devices, interruptions and offline sessions.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button asChild variant="primary" size="lg"><Link to="/demo">Start Live Demo <ArrowRight size={15} /></Link></Button>
-          <Button asChild size="lg"><Link to={authenticated ? "/app" : "/register"}>Create a workspace</Link></Button>
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="grid items-center gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:py-20">
+        <div>
+          <h1 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight md:text-6xl">Your work never loses its place.</h1>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-foreground/85">Switch devices, lose the internet or have your browser close. StateSync brings back your dashboard, your step and your unfinished changes.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button asChild variant="primary" size="lg" className="h-14 px-8 text-base"><Link to="/demo">Start Live Demo <ArrowRight size={17} /></Link></Button>
+            <Button asChild size="lg" className="h-14 px-6 text-base"><Link to={authenticated ? "/app" : "/register"}>Create a workspace</Link></Button>
+          </div>
+          <p className="mt-3 text-sm text-muted">The demo needs no account.</p>
         </div>
+        <figure className="rounded-2xl border-2 border-primary/60 bg-surface p-5 shadow-2xl shadow-black/50">
+          <p className="flex items-center gap-2 text-sm text-warning"><WifiOff size={15} /> Laptop A lost its connection</p>
+          <div className="mt-4 border-t pt-4">
+            <p className="flex items-center gap-2 text-lg font-semibold"><Tablet size={18} className="text-primary" /> Welcome back on Tablet B</p>
+            <p className="mb-4 mt-1 text-sm text-foreground/85">You were editing “Profit by zone” with the South India filter.</p>
+            <StageTrack stage="configuration" />
+          </div>
+          <figcaption className="mt-4 text-sm text-muted">Example. Changes that never left Laptop A arrive when it reconnects.</figcaption>
+        </figure>
       </motion.section>
 
-      <section aria-labelledby="recovery" className="rounded-2xl border bg-surface p-6">
-        <h2 id="recovery" className="sr-only">Cross-device recovery</h2>
-        <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-          <Card className="bg-background">
-            <p className="flex items-center gap-2 font-medium"><Laptop size={16} /> Laptop A</p>
-            <p className="mt-2 text-xs text-muted">Configuring “Profit by region”, Europe filter, 3 changes queued.</p>
-            <Badge tone="warning" className="mt-3"><WifiOff size={11} /> Connection lost</Badge>
-          </Card>
-          <motion.div animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 2.4 }} className="mx-auto text-primary"><ArrowRight /></motion.div>
-          <Card className="border-primary/40 bg-background">
-            <p className="flex items-center gap-2 font-medium"><Tablet size={16} /> Tablet B</p>
-            <p className="mt-2 text-xs">“You were editing this dashboard. Your last workflow stage was chart configuration. Continue where you left off.”</p>
-            <p className="mt-2 text-[11px] text-muted">Changes still on Laptop A are reported as missing until it reconnects.</p>
-          </Card>
-        </div>
+      <section aria-labelledby="walkthrough" className="pb-4">
+        <h2 id="walkthrough" className="text-2xl font-semibold tracking-tight">What you will see in the demo</h2>
+        <ol className="mt-5 grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-4">
+          {chapters.map(({ icon: Icon, title, text }, index) => (
+            <li key={title} className="bg-surface p-5">
+              <p className="flex items-center justify-between text-primary"><Icon size={20} /><span className="text-sm font-semibold">{index + 1}</span></p>
+              <h3 className="mt-3 text-base font-medium">{title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="py-16">
-        <h2 className="text-xl font-semibold">Try the merge engine</h2>
-        <p className="mb-5 mt-1 text-muted">Edit either device. Different fields merge; the same field conflicts.</p>
+        <h2 className="text-2xl font-semibold tracking-tight">Try it: two devices edit the same dashboard</h2>
+        <p className="mb-5 mt-2 text-base text-muted">Change either side. Different edits combine. If both change the same thing, you decide.</p>
         <Playground />
       </section>
 
       <section className="grid gap-3 pb-16 sm:grid-cols-2 lg:grid-cols-4">
         {features.map(({ icon: Icon, title, text }) => (
-          <Card key={title}><Icon size={18} className="text-primary" /><h3 className="mt-3 font-medium">{title}</h3><p className="mt-1 text-xs leading-relaxed text-muted">{text}</p></Card>
+          <Card key={title} className="p-5"><Icon size={20} className="text-primary" /><h3 className="mt-3 text-base font-medium">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted">{text}</p></Card>
         ))}
       </section>
 
       <section className="pb-16">
-        <h2 className="mb-5 text-xl font-semibold">How it works: offline-first by construction</h2>
+        <h2 className="mb-5 text-2xl font-semibold tracking-tight">How it works</h2>
         <ol className="grid gap-px overflow-hidden rounded-xl border bg-border md:grid-cols-4">
           {steps.map(([title, text], index) => (
-            <li key={title} className="bg-surface p-4"><span className="font-mono text-xs text-primary">0{index + 1}</span><h3 className="mt-2 font-medium">{title}</h3><p className="mt-1 text-xs text-muted">{text}</p></li>
+            <li key={title} className="bg-surface p-5"><span className="text-sm font-semibold text-primary">{index + 1}</span><h3 className="mt-2 text-base font-medium">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted">{text}</p></li>
           ))}
         </ol>
       </section>
 
       <section className="pb-16">
-        <h2 className="mb-4 text-xl font-semibold">Technical capabilities</h2>
+        <h2 className="mb-4 text-2xl font-semibold tracking-tight">Under the hood</h2>
         <ul className="space-y-3">
           {capabilities.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 text-muted"><Icon size={16} className="text-success" /> {text}</li>)}
         </ul>

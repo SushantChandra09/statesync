@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, Circle, Loader2, Play, RotateCcw, Wifi, WifiOff } from "lucide-react";
+import { Check, Circle, Loader2, Play, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConflictCard } from "@/components/conflict-card";
@@ -7,6 +7,7 @@ import { Logo } from "@/components/layout";
 import { DeviceIcon, SyncBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { DemoGuide, DemoIntro } from "@/features/demo/demo-guide";
 import { createDemoSession, demoSteps, readTimeline, setSimulatedNetwork, type DemoDevice, type DemoHost, type DemoSession, type DemoTimeline, type DeviceKey } from "@/features/demo/demo-session";
 import { Editor } from "@/features/editor/editor";
 import { useEngine, useEngineConnection } from "@/features/editor/use-engine";
@@ -120,31 +121,30 @@ export default function Demo() {
   };
 
   const device = session?.devices[active];
-  const finished = results.length === demoSteps.length;
+  const script = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    const list = script.current;
+    const item = list?.children[Math.min(results.length, demoSteps.length - 1)] as HTMLElement | undefined;
+    if (list && item) list.scrollTo({ top: item.offsetTop - list.offsetTop - 60, behavior: "smooth" });
+  }, [results.length]);
 
   return (
     <div className="mx-auto max-w-[110rem] p-4">
       <header className="mb-4 flex flex-wrap items-center gap-3">
         <Logo />
-        <Badge tone="warning">Live demo · network loss is simulated, server and storage are real</Badge>
+        <Badge tone="warning" className="whitespace-normal">Live demo. Network loss is simulated, server and storage are real</Badge>
         <Button asChild variant="ghost" size="sm" className="ml-auto"><Link to="/">Exit demo</Link></Button>
       </header>
       {!session || !device ? (
-        <EmptyState icon={Play} title="Experience cross-device recovery" description="Creates a temporary account with two registered devices and runs the real sync engine against the server.">
-          <Button variant="primary" size="lg" disabled={busy || !browserOnline} onClick={() => void start()}>{busy ? "Preparing…" : "Start Live Demo"}</Button>
-          {failure ? <p role="alert" className="mt-3 text-xs text-danger">{failure}</p> : null}
-        </EmptyState>
+        <DemoIntro busy={busy} disabled={busy || !browserOnline} failure={failure} onStart={() => void start()} />
       ) : (
+        <>
+        <DemoGuide done={results.length} busy={busy} playing={autoplay.current} failure={failure} onNext={() => void runNext(session)} onPlay={() => void playAll(session)} onPause={() => { autoplay.current = false; redraw(); }} onRestart={() => { autoplay.current = false; void start(); }} />
         <div className="grid items-start gap-4 xl:grid-cols-[19rem_minmax(0,1fr)]">
           {Object.values(session.devices).map((entry) => <Connection key={`${entry.deviceId}:${entry.engine ? "open" : "closed"}`} device={entry} browserOnline={browserOnline} />)}
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              <Button variant="primary" size="sm" disabled={busy || finished || autoplay.current} onClick={() => void runNext(session)}>Run next step</Button>
-              {autoplay.current ? <Button size="sm" onClick={() => { autoplay.current = false; redraw(); }}>Pause</Button> : <Button size="sm" disabled={busy || finished} onClick={() => void playAll(session)}><Play size={13} /> Auto play</Button>}
-              <Button size="icon" aria-label="Restart demo" disabled={busy} onClick={() => { autoplay.current = false; void start(); }}><RotateCcw size={13} /></Button>
-            </div>
-            {failure ? <p role="alert" className="rounded-lg border border-danger/40 p-2 text-xs text-danger">{failure}</p> : null}
-            <ol className="rounded-xl border bg-surface p-2" aria-label="Demo script">
+          <div className="order-2 min-w-0 space-y-3 xl:order-1">
+            <ol ref={script} className="max-h-56 overflow-y-auto rounded-xl border bg-surface p-2 xl:max-h-[28rem]" aria-label="Demo script">
               {demoSteps.map((step, index) => (
                 <li key={step.title} className={cn("flex gap-2 rounded-lg p-2", index === results.length && "bg-raised")}>
                   {index < results.length ? <Check size={14} className="mt-0.5 shrink-0 text-success" /> : busy && index === results.length ? <Loader2 size={14} className="mt-0.5 shrink-0 animate-spin text-primary" /> : <Circle size={14} className="mt-0.5 shrink-0 text-muted" />}
@@ -157,7 +157,7 @@ export default function Demo() {
             </ol>
             {device.engine ? <Evidence device={device as DemoDevice & { engine: WorkspaceEngine }} /> : null}
           </div>
-          <div className="min-w-0 space-y-3">
+          <div className="order-1 min-w-0 space-y-3 xl:order-2">
             <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-surface p-2" role="tablist" aria-label="Device switcher">
               {Object.values(session.devices).map((entry) => (
                 <button key={entry.key} type="button" role="tab" aria-selected={active === entry.key} onClick={() => setActive(entry.key)} className={cn("flex items-center gap-2 rounded-lg px-3 py-2", active === entry.key ? "bg-raised" : "text-muted")}>
@@ -184,6 +184,7 @@ export default function Demo() {
             {device.engine ? <Editor key={device.engine.key} engine={device.engine} client={device.client} /> : <EmptyState icon={Play} title={`${device.name} has not opened the workspace`} description="Run the next step to continue." />}
           </div>
         </div>
+        </>
       )}
     </div>
   );

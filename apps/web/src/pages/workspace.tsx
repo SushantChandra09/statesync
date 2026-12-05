@@ -14,7 +14,7 @@ import { useOnline } from "@/lib/use-online";
 function ActiveWorkspace({ engine }: { engine: WorkspaceEngine }) {
   const snapshot = useEngine(engine);
   usePageScroll(engine, snapshot.ready, snapshot.recovery?.session.id);
-  return <Editor engine={engine} client={api} />;
+  return <Editor engine={engine} client={api} floatingNotices />;
 }
 
 export default function WorkspacePage() {

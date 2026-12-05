@@ -97,7 +97,7 @@ export default function Dashboard() {
             <h2 className="mb-3 font-medium">Active workspaces</h2>
             <Loaded query={workspaces}>
               {(items) => items.length === 0 ? (
-                <EmptyState icon={FolderPlus} title="No workspaces yet" description="Create a sample analytics dashboard to see state capture in action."><Button variant="primary" onClick={() => setForm({})}>Create workspace</Button></EmptyState>
+                <EmptyState icon={FolderPlus} title="No workspaces yet" description="Create the India sales sample, edit it, then sign in on a second device to continue there."><Button variant="primary" onClick={() => setForm({})}>Create workspace</Button></EmptyState>
               ) : (
                 <ul className="divide-y rounded-xl border bg-surface">
                   {items.map((workspace) => (
