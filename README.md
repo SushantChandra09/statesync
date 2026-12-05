@@ -11,9 +11,10 @@ Web apps save documents and forget the person's place. A dropped connection, a c
 ## Features
 
 - Six-stage dashboard editor: add, remove, reorder (drag or buttons) and configure widgets, filters, notes, temporary calculations, follow-ups.
-- Context capture: route, stage, selection, open panels, tabs, open dialog and its draft, search text, canvas and inspector scroll.
+- Context capture: route, stage, selection, open panels, tabs, open dialog and its draft, search text, page, canvas and inspector scroll.
 - Offline first: IndexedDB replica and operation queue, service worker app shell, foreground retry with backoff, Background Sync where available.
 - Field-level merge with explicit conflicts, idempotent operations and row-locked transactions.
+- Unexpected close notice: if the browser dies while a workspace is open, reopening it reports the restored stage, last action and unsynced changes.
 - Recovery Center with confidence score and a list of what could not be reconstructed.
 - Version history (compare, inspect, restore), conflict center, device management with revocation.
 - Gemini summaries, conflict explanations and next-step suggestions, with deterministic fallback.
@@ -195,7 +196,7 @@ npm run typecheck
 | --- | --- | --- |
 | shared | 15 | capture, merge, conflicts, reconstruction, migrations, calculator |
 | api | 10 | auth, authorization, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
-| web | 5 | engine against a real API and IndexedDB (fake-indexeddb): restart, offline, lost response, cross-device, discard |
+| web | 6 | engine against a real API and IndexedDB (fake-indexeddb): restart, unexpected close, offline, lost response, cross-device, discard |
 
 ## Known limitations
 
@@ -203,11 +204,11 @@ npm run typecheck
 - Deployed on Vercel, Render and Supabase and checked by hand. Automated tests do not run against those services: Supabase token validation is tested with a locally served JWKS, and Gemini with a substitute generator.
 - A second device cannot see changes that never left an offline device. Recovery says so and lowers confidence.
 - Conflicts are per field. Two edits inside one text field are not merged character by character.
-- One workflow type (dashboard builder). Page-level scroll outside the canvas and inspector is not restored.
+- One workflow type (dashboard builder). Page scroll is restored in pixels, so it can land differently on a screen of another size.
 - Offline use needs the workspace to have been opened once on that device, in a production build.
 - Several tabs of one browser share a queue but do not coordinate live.
 - Demo accounts and old snapshots are not pruned.
 - The access token is kept in IndexedDB so the app can reopen offline.
 - Automated browser checks were run in Chromium only.
-- Browser crashes are not simulated by a dedicated test; the automated test covers restarting the engine on the same local storage.
+- Unexpected closes are detected only in browsers with the Web Locks API. A force quit, or the system discarding a tab, looks the same as a crash. An open workspace is marked in IndexedDB, and a clean close is also flagged in `localStorage`.
 - It restores state inside StateSync only, not on other websites. There is no SDK or browser extension.

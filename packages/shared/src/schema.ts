@@ -87,7 +87,7 @@ export const contextSchema = z.object({
   activeTab: z.enum(["data", "display", "notes"]),
   librarySearch: shortText,
   dialogDraft: z.object({ title: shortText, type: z.enum(chartTypes) }),
-  scroll: z.object({ canvas: scrollValue, inspector: scrollValue }),
+  scroll: z.object({ canvas: scrollValue, inspector: scrollValue, page: scrollValue.optional() }),
   lastAction: shortText,
 });
 

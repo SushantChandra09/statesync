@@ -23,7 +23,7 @@ function createDevice(actor: Actor, workspaceId: string, storeName = crypto.rand
       return response;
     },
   };
-  const open = () => new WorkspaceEngine({ scope: actor.deviceId, workspaceId, store: new StateSyncStore(storeName), transport, isOnline: () => network.online, syncDelay: 60_000, coalesceWindow: 0 });
+  const open = (interrupted?: () => Promise<boolean>) => new WorkspaceEngine({ scope: actor.deviceId, workspaceId, store: new StateSyncStore(storeName), transport, isOnline: () => network.online, syncDelay: 60_000, coalesceWindow: 0, interrupted });
   return { network, open, client };
 }
 
@@ -61,6 +61,35 @@ describe("offline engine against the real API", () => {
     expect(reopened.getSnapshot()).toMatchObject({ syncStatus: "synced", version: 3 });
     expect(reopened.getSnapshot().queue).toHaveLength(0);
     reopened.dispose();
+  });
+
+  it("reports what was restored after an unexpected close and keeps the page position", async () => {
+    const { laptop, workspaceId } = await setup();
+    const device = createDevice(laptop, workspaceId);
+    const engine = device.open();
+    await engine.load();
+    device.network.online = false;
+    engine.edit("Wrote notes", (draft) => void (draft.drafts.notes = "before the crash"));
+    engine.updateContext({ stage: "filters", scroll: { canvas: 0, inspector: 0, page: 420 }, lastAction: "Wrote notes" });
+    await engine.flush();
+
+    const reopened = device.open(async () => true);
+    await reopened.load();
+    expect(reopened.getSnapshot().interruption).toEqual({ stage: "filters", lastAction: "Wrote notes", pending: 1 });
+    expect(reopened.getSnapshot().context.scroll.page).toBe(420);
+    expect(reopened.getSnapshot().document.drafts.notes).toBe("before the crash");
+    reopened.dismissInterruption();
+    expect(reopened.getSnapshot().interruption).toBeNull();
+
+    device.network.online = true;
+    await reopened.synchronize();
+    const normal = device.open(async () => false);
+    await normal.load();
+    expect(normal.getSnapshot().interruption).toBeNull();
+    expect(normal.getSnapshot().context.scroll.page).toBe(420);
+    engine.dispose();
+    reopened.dispose();
+    normal.dispose();
   });
 
   it("does not apply an operation twice when the response is lost", async () => {

@@ -1,6 +1,6 @@
 import { stageLabels } from "@statesync/shared";
 import { motion } from "framer-motion";
-import { History, X } from "lucide-react";
+import { History, RotateCcw, X } from "lucide-react";
 import { AiNote } from "@/components/ai-note";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
@@ -8,6 +8,24 @@ import type { EngineSnapshot, WorkspaceEngine } from "@/engine/workspace-engine"
 import type { ApiClient } from "@/lib/api-client";
 import { errorMessage, timeAgo } from "@/lib/utils";
 import { useState } from "react";
+
+export function InterruptionNotice({ engine, snapshot }: { engine: WorkspaceEngine; snapshot: EngineSnapshot }) {
+  const { interruption } = snapshot;
+  if (!interruption) return null;
+  return (
+    <motion.section initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} role="status" className="rounded-xl border border-warning/40 bg-warning/10 p-4" aria-label="Unexpected close recovery">
+      <div className="flex items-start gap-3">
+        <RotateCcw size={18} className="mt-0.5 shrink-0 text-warning" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="font-medium">This workspace closed unexpectedly on this device</p>
+          <p className="text-muted">Your work was restored from this device. Stage: {stageLabels[interruption.stage].toLowerCase()}. Last recorded action: {interruption.lastAction}. {interruption.pending ? `${interruption.pending} change(s) had not synced when it was reopened.` : "No changes were waiting to sync."}</p>
+          <Button size="sm" variant="primary" onClick={() => engine.dismissInterruption()}>Continue working</Button>
+        </div>
+        <Button variant="ghost" size="icon" aria-label="Dismiss unexpected close notice" onClick={() => engine.dismissInterruption()}><X size={14} /></Button>
+      </div>
+    </motion.section>
+  );
+}
 
 export function RecoveryBanner({ engine, snapshot, client }: { engine: WorkspaceEngine; snapshot: EngineSnapshot; client: ApiClient }) {
   const [failure, setFailure] = useState<string | null>(null);

@@ -9,7 +9,7 @@ import type { ApiClient } from "@/lib/api-client";
 import { cn, timeAgo } from "@/lib/utils";
 import { Canvas } from "./canvas";
 import { AddWidgetDialog, Calculator, FilterBar, Inspector, Library } from "./panels";
-import { RecoveryBanner } from "./recovery-banner";
+import { InterruptionNotice, RecoveryBanner } from "./recovery-banner";
 import { Review } from "./review";
 import { useEngine } from "./use-engine";
 
@@ -49,6 +49,7 @@ export function Editor({ engine, client }: { engine: WorkspaceEngine; client: Ap
       </div>
       {snapshot.syncStatus === "offline" ? <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">You are offline. Edits are saved on this device and {snapshot.queue.length} operation(s) will upload when the connection returns.</p> : null}
       {snapshot.syncError && snapshot.online ? <p role="alert" className="rounded-lg border border-danger/40 px-3 py-2 text-xs text-danger">{snapshot.syncError}</p> : null}
+      <InterruptionNotice engine={engine} snapshot={snapshot} />
       <RecoveryBanner engine={engine} snapshot={snapshot} client={client} />
       <nav aria-label="Workflow stages" className="flex items-center gap-1 overflow-x-auto rounded-xl border bg-surface p-1">
         <Button variant="ghost" size="icon" aria-label="Previous stage" disabled={stageIndex === 0} onClick={() => goTo(stageIndex - 1)}><ChevronLeft size={14} /></Button>

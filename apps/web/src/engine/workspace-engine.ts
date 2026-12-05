@@ -12,6 +12,7 @@ import {
   type OperationalContext,
   type RecoveryDto,
   type SessionDto,
+  type StageId,
   type WorkspaceDocument,
   type WorkspaceStateDto,
 } from "@statesync/shared";
@@ -19,6 +20,12 @@ import { ApiError, type EngineTransport } from "../lib/api-client";
 import { replicaKey, type QueuedOperation, type ReplicaRecord, type StateSyncStore } from "./store";
 
 export type SyncStatus = "synced" | "pending" | "syncing" | "offline" | "error";
+
+export interface Interruption {
+  stage: StageId;
+  lastAction: string;
+  pending: number;
+}
 
 export interface EngineSnapshot {
   ready: boolean;
@@ -39,6 +46,7 @@ export interface EngineSnapshot {
   lastResults: OperationResultDto[];
   recovery: RecoveryDto | null;
   newerSession: SessionDto | null;
+  interruption: Interruption | null;
 }
 
 export interface EngineOptions {
@@ -50,6 +58,7 @@ export interface EngineOptions {
   syncDelay?: number;
   coalesceWindow?: number;
   onQueuedOffline?: () => void;
+  interrupted?: () => Promise<boolean>;
 }
 
 const BATCH_SIZE = 50;
@@ -89,6 +98,7 @@ export class WorkspaceEngine {
       lastResults: [],
       recovery: null,
       newerSession: null,
+      interruption: null,
     };
   }
 
@@ -111,7 +121,9 @@ export class WorkspaceEngine {
       const content = reconstructDocument(stored.serverDocument, stored.name);
       const view = reconstructContext(stored.context, stored.workspaceId, content.document);
       this.replica = { ...stored, serverDocument: content.document, context: view.context };
-      this.publish({ ready: true });
+      const interrupted = (await this.options.interrupted?.()) ?? false;
+      const interruption = interrupted ? { stage: view.context.stage, lastAction: view.context.lastAction, pending: this.queue.length } : null;
+      this.publish({ ready: true, interruption });
     }
     if (!this.options.isOnline()) {
       if (!stored) this.publish({ loadError: "This workspace has not been opened on this device yet. Connect once to download it." });
@@ -185,6 +197,10 @@ export class WorkspaceEngine {
     await this.persistReplica();
     this.publish({ recovery, newerSession: null });
     return recovery;
+  }
+
+  dismissInterruption() {
+    this.publish({ interruption: null });
   }
 
   dismissRecovery() {
