@@ -1,0 +1,41 @@
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Spinner } from "@/components/ui/primitives";
+import { WorkspaceEngine } from "@/engine/workspace-engine";
+import { Editor } from "@/features/editor/editor";
+import { useEngineConnection } from "@/features/editor/use-engine";
+import { api, authToken, useAuth } from "@/lib/auth";
+import { activeEngines, requestBackgroundSync } from "@/lib/offline";
+import { localStore } from "@/lib/store";
+import { useOnline } from "@/lib/use-online";
+
+export default function WorkspacePage() {
+  const { workspaceId = "" } = useParams();
+  const session = useAuth((state) => state.session);
+  const online = useOnline();
+  const [engine, setEngine] = useState<WorkspaceEngine | null>(null);
+  const userId = session?.user.id ?? "";
+  const location = useLocation();
+  const navigate = useNavigate();
+  const resume = (location.state as { resume?: string } | null)?.resume;
+
+  useEffect(() => {
+    const next = new WorkspaceEngine({ scope: userId, workspaceId, store: localStore, transport: api, isOnline: () => navigator.onLine, onQueuedOffline: requestBackgroundSync });
+    activeEngines.add(workspaceId);
+    setEngine(next);
+    void next.load().then(async () => {
+      if (!resume || !navigator.onLine) return;
+      await next.resumeFrom(resume).catch(() => undefined);
+      navigate(location.pathname, { replace: true, state: null });
+    });
+    return () => {
+      activeEngines.delete(workspaceId);
+      next.dispose();
+    };
+  }, [userId, workspaceId]);
+
+
+  useEngineConnection({ engine, deviceId: session?.deviceId ?? "", getToken: authToken, online });
+
+  return engine && engine.workspaceId === workspaceId ? <Editor key={workspaceId} engine={engine} client={api} /> : <Spinner />;
+}

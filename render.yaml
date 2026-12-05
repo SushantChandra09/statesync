@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: statesync-api
+    runtime: node
+    buildCommand: npm ci --include=dev && npm run build -w @statesync/api && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_MODE
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: DEMO_ENABLED
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false

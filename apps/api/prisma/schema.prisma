@@ -1,0 +1,201 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum SnapshotKind {
+  INITIAL
+  SYNC
+  CHECKPOINT
+  RESTORE
+  RESOLUTION
+}
+
+enum ConflictStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id                    String        @id @default(uuid()) @db.Uuid
+  authSubject           String        @unique
+  email                 String
+  name                  String
+  passwordHash          String?
+  isDemo                Boolean       @default(false)
+  revokedAuthSessionIds String[]      @default([])
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  workspaces            Workspace[]
+  devices               Device[]
+  sessions              Session[]
+  activity              ActivityLog[]
+
+  @@index([email])
+}
+
+model Workspace {
+  id            String           @id @default(uuid()) @db.Uuid
+  ownerId       String           @db.Uuid
+  name          String
+  description   String           @default("")
+  version       Int              @default(1)
+  savedVersion  Int              @default(1)
+  document      Json
+  savedDocument Json
+  fieldVersions Json             @default("{}")
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sessions      Session[]
+  snapshots     StateSnapshot[]
+  operations    StateOperation[]
+  cursors       SyncCursor[]
+  conflicts     Conflict[]
+  activity      ActivityLog[]
+
+  @@index([ownerId, updatedAt])
+}
+
+model Device {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  clientKey      String           @db.Uuid
+  name           String
+  type           String
+  browser        String
+  os             String
+  preferences    Json             @default("{\"density\":\"comfortable\",\"reducedMotion\":false}")
+  authSessionIds String[]         @default([])
+  lastSeenAt     DateTime         @default(now())
+  revokedAt      DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions       Session[]
+  snapshots      StateSnapshot[]
+  operations     StateOperation[]
+  cursors        SyncCursor[]
+  activity       ActivityLog[]
+
+  @@unique([userId, clientKey])
+}
+
+model Session {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  workspaceId       String        @db.Uuid
+  deviceId          String        @db.Uuid
+  status            SessionStatus @default(ACTIVE)
+  context           Json?
+  contextSequence   Float         @default(0)
+  pendingCount      Int           @default(0)
+  lastSyncedVersion Int           @default(0)
+  lastActiveAt      DateTime      @default(now())
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace         Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  device            Device        @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, deviceId])
+  @@index([userId, lastActiveAt])
+}
+
+model StateSnapshot {
+  id           String       @id @default(uuid()) @db.Uuid
+  workspaceId  String       @db.Uuid
+  deviceId     String?      @db.Uuid
+  version      Int
+  kind         SnapshotKind
+  label        String
+  document     Json
+  changes      Json         @default("[]")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  device       Device?      @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+}
+
+model StateOperation {
+  id              String     @id @db.Uuid
+  workspaceId     String     @db.Uuid
+  deviceId        String     @db.Uuid
+  baseVersion     Int
+  resultVersion   Int
+  status          String
+  reason          String?
+  changes         Json
+  conflictIds     String[]   @default([])
+  clientCreatedAt DateTime
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  workspace       Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  device          Device     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+}
+
+model SyncCursor {
+  id          String    @id @default(uuid()) @db.Uuid
+  deviceId    String    @db.Uuid
+  workspaceId String    @db.Uuid
+  lastVersion Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  device      Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([deviceId, workspaceId])
+}
+
+model Conflict {
+  id             String         @id @default(uuid()) @db.Uuid
+  workspaceId    String         @db.Uuid
+  operationId    String         @db.Uuid
+  path           String
+  baseValue      Json
+  localValue     Json
+  remoteValue    Json
+  localDeviceId  String         @db.Uuid
+  remoteDeviceId String?        @db.Uuid
+  serverVersion  Int
+  status         ConflictStatus @default(OPEN)
+  resolution     String?
+  resolvedValue  Json?
+  resolvedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status])
+}
+
+model ActivityLog {
+  id          String     @id @default(uuid()) @db.Uuid
+  userId      String     @db.Uuid
+  workspaceId String?    @db.Uuid
+  deviceId    String?    @db.Uuid
+  type        String
+  message     String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  device      Device?    @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([workspaceId, createdAt])
+}

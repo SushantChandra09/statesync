@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 228 14% 5%;
+  --surface: 228 13% 8%;
+  --raised: 228 12% 12%;
+  --border: 227 11% 17%;
+  --foreground: 220 20% 94%;
+  --muted: 222 10% 62%;
+  --primary: 239 84% 76%;
+  --success: 164 56% 60%;
+  --warning: 38 90% 63%;
+  --danger: 354 80% 68%;
+  color-scheme: dark;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans text-sm antialiased; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-primary; }
+  select, option { @apply bg-surface; }
+}
+
+.compact main { font-size: 0.8125rem; }
+.compact .card { padding: 0.75rem; }
+.reduce-motion *, .reduce-motion *::before { animation: none !important; transition: none !important; }

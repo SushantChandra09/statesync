@@ -1,0 +1,19 @@
+{
+  "name": "statesync",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "dev": "concurrently -n api,web \"npm run dev -w @statesync/api\" \"npm run dev -w @statesync/web\"",
+    "build": "npm run typecheck && npm run build -w @statesync/api && npm run build -w @statesync/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @statesync/api",
+    "db:migrate": "npm run db:migrate -w @statesync/api",
+    "db:seed": "npm run db:seed -w @statesync/api",
+    "start": "npm run start -w @statesync/api"
+  },
+  "devDependencies": { "concurrently": "^9.1.2", "typescript": "~5.8.3", "vitest": "^3.2.4" }
+}
