@@ -39,6 +39,7 @@ export const resolveSchema = z.object({
   choice: z.enum(["local", "remote", "manual"]),
   value: z.unknown().optional(),
   observedRemote: z.object({ present: z.boolean(), value: z.unknown() }),
+  alsoResolve: z.array(z.string().uuid()).max(50).optional(),
 });
 export const aiRecoverySchema = z.object({ sessionId: z.string().uuid(), localPendingCount: z.number().int().min(0).max(100000).default(0) });
 export const aiConflictSchema = z.object({ conflictId: z.string().uuid() });
@@ -115,7 +116,10 @@ export interface ConflictDto {
   remote: Slot;
   latest: Slot;
   localDevice: string;
+  localDeviceId: string;
   remoteDevice: string;
+  latestDevice: string;
+  latestDeviceId: string | null;
   serverVersion: number;
   workspaceVersion: number;
   status: "OPEN" | "RESOLVED";

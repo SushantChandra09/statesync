@@ -1,6 +1,7 @@
 import { stageIds, stageLabels } from "@statesync/shared";
 import { Calculator as CalculatorIcon, ChevronLeft, ChevronRight, PanelLeft, PanelRight } from "lucide-react";
 import { ConflictCard } from "@/components/conflict-card";
+import { groupConflicts } from "@/lib/conflict-options";
 import { SyncBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Badge, Spinner } from "@/components/ui/primitives";
@@ -13,7 +14,7 @@ import { Notices } from "./recovery-banner";
 import { Review } from "./review";
 import { useEngine } from "./use-engine";
 
-export function Editor({ engine, client, floatingNotices = false }: { engine: WorkspaceEngine; client: ApiClient; floatingNotices?: boolean }) {
+export function Editor({ engine, client, floatingNotices = false, currentDeviceId }: { engine: WorkspaceEngine; client: ApiClient; floatingNotices?: boolean; currentDeviceId?: string }) {
   const snapshot = useEngine(engine);
   if (snapshot.loadError) return <div role="alert" className="rounded-xl border border-danger/30 p-6 text-danger">{snapshot.loadError} <Button size="sm" className="ml-3" onClick={() => void engine.load()}>Retry</Button></div>;
   if (!snapshot.ready) return <Spinner label="Reconstructing your workspace" />;
@@ -59,7 +60,7 @@ export function Editor({ engine, client, floatingNotices = false }: { engine: Wo
         ))}
         <Button variant="ghost" size="icon" aria-label="Next stage" disabled={stageIndex === stageIds.length - 1} onClick={() => goTo(stageIndex + 1)}><ChevronRight size={14} /></Button>
       </nav>
-      {snapshot.openConflicts.length && context.stage === "review" ? snapshot.openConflicts.map((conflict) => <ConflictCard key={`${conflict.id}:${conflict.workspaceVersion}`} conflict={conflict} client={client} document={snapshot.document} onResolved={(state) => engine.adopt(state)} onStale={() => void engine.refresh()} />) : null}
+      {snapshot.openConflicts.length && context.stage === "review" ? groupConflicts(snapshot.openConflicts).map((group) => <ConflictCard key={group.map((item) => `${item.id}:${item.workspaceVersion}`).join()} conflicts={group} client={client} currentDeviceId={currentDeviceId} document={snapshot.document} onResolved={(state) => engine.adopt(state)} onStale={() => void engine.refresh()} />) : null}
       <FilterBar engine={engine} snapshot={snapshot} />
       <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-3", showLibrary && showSide ? "xl:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_18rem]" : showLibrary ? "lg:grid-cols-[14rem_minmax(0,1fr)]" : showSide ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : context.stage === "review" ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : "")}>
         {showLibrary ? <div className={cn("min-w-0", showSide && "lg:col-span-2 xl:col-span-1")}><Library engine={engine} snapshot={snapshot} /></div> : null}

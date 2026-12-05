@@ -68,6 +68,31 @@ describe("validation", () => {
 });
 
 describe("synchronization workflow", () => {
+  it("names every device that changed one field and resolves them together", async () => {
+    const email = "three@example.com";
+    const laptop = await createActor(application, email);
+    const tablet = await secondDevice(application, email);
+    const phone = await secondDevice(application, email, "Phone C");
+    const start = await createWorkspace(laptop);
+    const rename = (title: string) => operationFrom(start, (document) => void (document.data.widgets["region-bar"]!.title = title));
+
+    await laptop.post("/api/state/sync", { workspaceId: start.workspaceId, operations: [rename("From laptop")] }).expect(200);
+    await tablet.post("/api/state/sync", { workspaceId: start.workspaceId, operations: [rename("From tablet")] }).expect(200);
+    const third = (await phone.post("/api/state/sync", { workspaceId: start.workspaceId, operations: [rename("From phone")] }).expect(200)).body.data;
+
+    const conflicts = third.state.openConflicts as { id: string; localDevice: string; latestDevice: string; latest: object }[];
+    expect(conflicts.map((conflict) => conflict.localDevice).sort()).toEqual(["Phone C", "Tablet B"]);
+    expect(conflicts.every((conflict) => conflict.latestDevice === "Laptop A")).toBe(true);
+
+    const chosen = conflicts.find((conflict) => conflict.localDevice === "Phone C")!;
+    const others = conflicts.filter((conflict) => conflict.id !== chosen.id).map((conflict) => conflict.id);
+    const resolved = (await laptop.post(`/api/conflicts/${chosen.id}/resolve`, { choice: "local", observedRemote: chosen.latest, alsoResolve: others }).expect(200)).body.data;
+    expect(resolved.document.data.widgets["region-bar"].title).toBe("From phone");
+    expect(resolved.openConflicts).toHaveLength(0);
+    const history = (await laptop.get(`/api/conflicts?workspaceId=${start.workspaceId}&status=RESOLVED`).expect(200)).body.data;
+    expect(history.map((conflict: { local: { value: string } }) => conflict.local.value).sort()).toEqual(["From phone", "From tablet"]);
+  });
+
   it("applies once, detects conflicts, resolves explicitly and recovers on another device", async () => {
     const email = "flow@example.com";
     const laptop = await createActor(application, email);

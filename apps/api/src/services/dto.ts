@@ -2,6 +2,7 @@ import type { Conflict, Device, Session, StateSnapshot, Workspace } from "@prism
 import {
   describePath,
   diffDocuments,
+  findLatestStamp,
   readSlot,
   reconstructSession,
   stageLabels,
@@ -13,6 +14,7 @@ import {
   type WorkspaceDocument,
   type WorkspaceDto,
   type DeviceDto,
+  type FieldVersions,
 } from "@statesync/shared";
 
 export const documentOf = (workspace: Workspace) => workspace.document as unknown as WorkspaceDocument;
@@ -64,6 +66,8 @@ export function toSessionDto(session: Session & { workspace: Workspace; device: 
 
 export function toConflictDto(conflict: Conflict, workspace: Workspace, deviceNames: Map<string, string>): ConflictDto {
   const local = conflict.localValue as unknown as Slot;
+  const remoteDevice = (conflict.remoteDeviceId && deviceNames.get(conflict.remoteDeviceId)) || "Server";
+  const latestDeviceId = findLatestStamp(workspace.fieldVersions as unknown as FieldVersions, conflict.path)?.deviceId ?? conflict.remoteDeviceId;
   return {
     id: conflict.id,
     workspaceId: conflict.workspaceId,
@@ -75,7 +79,10 @@ export function toConflictDto(conflict: Conflict, workspace: Workspace, deviceNa
     remote: conflict.remoteValue as unknown as Slot,
     latest: readSlot(documentOf(workspace), conflict.path),
     localDevice: deviceNames.get(conflict.localDeviceId) ?? "Unknown device",
-    remoteDevice: (conflict.remoteDeviceId && deviceNames.get(conflict.remoteDeviceId)) || "Server",
+    localDeviceId: conflict.localDeviceId,
+    remoteDevice,
+    latestDevice: (latestDeviceId && deviceNames.get(latestDeviceId)) || remoteDevice,
+    latestDeviceId,
     serverVersion: conflict.serverVersion,
     workspaceVersion: workspace.version,
     status: conflict.status,

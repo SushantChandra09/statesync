@@ -3,6 +3,7 @@ import { Check, Circle, Loader2, Play, Wifi, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ConflictCard } from "@/components/conflict-card";
+import { groupConflicts } from "@/lib/conflict-options";
 import { Logo } from "@/components/layout";
 import { DeviceIcon, SyncBadge } from "@/components/status";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ function DeviceStatus({ engine }: { engine: WorkspaceEngine }) {
 
 function Conflicts({ device }: { device: DemoDevice & { engine: WorkspaceEngine } }) {
   const snapshot = useEngine(device.engine);
-  return snapshot.openConflicts.map((conflict) => <ConflictCard key={`${conflict.id}:${conflict.workspaceVersion}`} conflict={conflict} client={device.client} document={snapshot.document} onResolved={(state) => device.engine.adopt(state)} onStale={() => void device.engine.refresh()} />);
+  return groupConflicts(snapshot.openConflicts).map((group) => <ConflictCard key={group.map((item) => `${item.id}:${item.workspaceVersion}`).join()} conflicts={group} client={device.client} currentDeviceId={device.deviceId} document={snapshot.document} onResolved={(state) => device.engine.adopt(state)} onStale={() => void device.engine.refresh()} />);
 }
 
 function Evidence({ device }: { device: DemoDevice & { engine: WorkspaceEngine } }) {

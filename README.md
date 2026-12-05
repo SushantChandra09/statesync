@@ -195,7 +195,7 @@ npm run typecheck
 | Suite | Tests | Covers |
 | --- | --- | --- |
 | shared | 15 | capture, merge, conflicts, reconstruction, migrations, calculator |
-| api | 10 | auth, authorization, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
+| api | 11 | auth, authorization, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
 | web | 6 | engine against a real API and IndexedDB (fake-indexeddb): restart, unexpected close, offline, lost response, cross-device, discard |
 
 ## Known limitations

@@ -219,9 +219,15 @@ export function createSyncService(database: Database, realtime: Realtime) {
             data: { workspaceId: workspace.id, deviceId: device.id, version: state.version, kind: "RESOLUTION", label: `Resolved ${describePath(conflict.path, state.document)}`, document: toJson(state.document), changes: toJson([change]) },
           });
         }
-        await transaction.conflict.update({ where: { id: conflictId }, data: { status: "RESOLVED", resolution: input.choice, resolvedValue: toJson(chosen), resolvedAt: new Date() } });
+        const closed = { status: "RESOLVED" as const, resolvedValue: toJson(chosen), resolvedAt: new Date() };
+        await transaction.conflict.update({ where: { id: conflictId }, data: { ...closed, resolution: input.choice } });
+        if (input.alsoResolve?.length) {
+          await transaction.conflict.updateMany({ where: { id: { in: input.alsoResolve, not: conflictId }, workspaceId: workspace.id, path: conflict.path, status: "OPEN" }, data: { ...closed, resolution: "superseded" } });
+        }
+        const author = await transaction.device.findUnique({ where: { id: conflict.localDeviceId } });
+        const outcome = input.choice === "local" ? `kept the version from ${author?.name ?? "another device"}` : input.choice === "remote" ? "kept the saved version" : "merged manually";
         await transaction.activityLog.create({
-          data: { userId, deviceId: device.id, workspaceId: workspace.id, type: "conflict.resolved", message: `Resolved ${describePath(conflict.path, state.document)} (${input.choice})` },
+          data: { userId, deviceId: device.id, workspaceId: workspace.id, type: "conflict.resolved", message: `Resolved ${describePath(conflict.path, state.document)}: ${outcome}` },
         });
         return state.version;
       });

@@ -88,7 +88,7 @@ export function fallbackConflictExplanation(facts: ConflictFacts): string {
     `${facts.field} was changed on two devices from the same starting value (${formatSlot(facts.base)}).`,
     `${facts.remoteDevice} synchronized “${formatSlot(facts.remote)}” first; ${facts.localDevice} then submitted “${formatSlot(facts.local)}”.`,
     isEqual(facts.local, facts.remote) ? "The values now match." : "StateSync cannot tell which intent is correct, so it kept both.",
-    "“Keep local” applies the submitted value, “Keep remote” leaves the server value in place, and “Merge manually” saves a value you write.",
+    `“Keep ${facts.localDevice}” applies its submitted value, “Keep ${facts.remoteDevice}” leaves the saved value in place, and “Merge manually” saves a value you write.`,
   ].join(" ");
 }
 
