@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSampleDocument, diffDocuments, evaluateExpression, mergeIdList, mergeOperation, reconstructSession, createDefaultContext, composeChanges, applyChanges, createIndiaDocument, aggregateSales, documentSchema, type Operation, type WorkspaceDocument } from "../src";
+import { createSampleDocument, diffDocuments, evaluateExpression, mergeIdList, mergeOperation, reconstructSession, createDefaultContext, composeChanges, applyChanges, createIndiaDocument, aggregateSales, documentSchema, reconstructDocument, type Operation, type WorkspaceDocument } from "../src";
 
 const base = createSampleDocument("Sales");
 const operation = (edit: (draft: WorkspaceDocument) => void, baseVersion = 1, from = base): Operation => {
@@ -96,5 +96,33 @@ describe("calculator", () => {
     expect(evaluateExpression("(1,200 + 300) * 2")).toBe(3000);
     expect(evaluateExpression("alert(1)")).toBeNull();
     expect(evaluateExpression("1/0")).toBeNull();
+  });
+});
+
+describe("manual data entries", () => {
+  const entry = (id: string, revenue: number) => ({ id, month: "Dec" as const, region: "South India" as const, channel: "Online" as const, product: "Books", revenue, orders: 10, profit: 100 });
+
+  it("adds each entry separately so two devices do not conflict", () => {
+    const base = createIndiaDocument("Store");
+    const edit = (id: string) => {
+      const next = structuredClone(base);
+      next.data.entries = { [id]: entry(id, 5000) };
+      return { operationId: crypto.randomUUID(), baseVersion: 1, createdAt: new Date().toISOString(), changes: diffDocuments(base, next) };
+    };
+    const first = edit("e-one");
+    expect(first.changes.map((change) => change.path)).toEqual(["data.entries.e-one"]);
+    const one = mergeOperation(base, {}, 1, first, "laptop");
+    const two = mergeOperation(one.document, one.fieldVersions, one.version, edit("e-two"), "tablet");
+    expect(two.status).toBe("applied");
+    expect(Object.keys(two.document.data.entries ?? {}).sort()).toEqual(["e-one", "e-two"]);
+    expect(reconstructDocument(two.document, "Store").document.data.entries).toEqual(two.document.data.entries);
+  });
+
+  it("includes entries in chart totals and respects filters", () => {
+    const filters = { region: "all" as const, channel: "all" as const, period: "12m" as const };
+    const total = (extra: ReturnType<typeof entry>[], region: "all" | "North India" = "all") => aggregateSales({ ...filters, region }, "revenue", "month", "india", extra).reduce((sum, item) => sum + item.value, 0);
+    expect(total([entry("e-one", 5000)]) - total([])).toBe(5000);
+    expect(total([entry("e-one", 5000)], "North India")).toBe(total([], "North India"));
+    expect(aggregateSales(filters, "revenue", "product", "india", [entry("e-one", 5000)])).toContainEqual({ label: "Books", value: 5000 });
   });
 });

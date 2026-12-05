@@ -93,6 +93,7 @@ export function diffDocuments(before: unknown, after: unknown, prefix: string[] 
     return keys.flatMap((key) => {
       const path = [...prefix, key];
       if (key in before && key in after) return diffDocuments(before[key], after[key], path);
+      if (path.join(".") === "data.entries") return diffDocuments(before[key] ?? {}, after[key] ?? {}, path);
       return [
         {
           path: path.join("."),
@@ -132,6 +133,7 @@ export function describePath(path: string, document?: unknown): string {
     return field ? `${name} · ${field === "groupBy" ? "grouping" : field}` : name;
   }
   if (section === "widgetOrder") return "Widget order";
+  if (section === "entries") return "Data entry";
   return capitalize(section ?? path);
 }
 

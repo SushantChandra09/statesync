@@ -1,4 +1,4 @@
-import { aggregateSales, type Filters, type Market, type Widget } from "@statesync/shared";
+import { aggregateSales, type DataEntry, type Filters, type Market, type Widget } from "@statesync/shared";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { currencySymbol, formatAmount } from "@/lib/utils";
 
@@ -6,8 +6,8 @@ const accentColors: Record<Widget["accent"], string> = { violet: "#9b9cf9", teal
 const palette = Object.values(accentColors);
 const axis = { stroke: "#8b93a7", fontSize: 10, tickLine: false, axisLine: false } as const;
 
-export function WidgetView({ widget, filters, market = "global" }: { widget: Widget; filters: Filters; market?: Market }) {
-  const data = aggregateSales(filters, widget.metric, widget.groupBy, market);
+export function WidgetView({ widget, filters, market = "global", entries }: { widget: Widget; filters: Filters; market?: Market; entries?: Record<string, DataEntry> }) {
+  const data = aggregateSales(filters, widget.metric, widget.groupBy, market, Object.values(entries ?? {}));
   const amount = (value: number) => formatAmount(value, market);
   const symbol = widget.metric === "orders" ? "" : currencySymbol(market);
   const tooltip = <Tooltip contentStyle={{ background: "#12141a", border: "1px solid #282b34", borderRadius: 8, fontSize: 11 }} formatter={(value: number) => `${symbol}${value.toLocaleString(market === "india" ? "en-IN" : "en-US")}`} cursor={{ fill: "#ffffff08" }} />;

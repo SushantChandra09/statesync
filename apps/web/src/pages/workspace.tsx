@@ -15,7 +15,7 @@ function ActiveWorkspace({ engine }: { engine: WorkspaceEngine }) {
   const snapshot = useEngine(engine);
   usePageScroll(engine, snapshot.ready, snapshot.recovery?.session.id);
   const currentDeviceId = useAuth((auth) => auth.session?.deviceId);
-  return <Editor engine={engine} client={api} floatingNotices currentDeviceId={currentDeviceId} />;
+  return <Editor engine={engine} client={api} floatingNotices dataEntry currentDeviceId={currentDeviceId} />;
 }
 
 export default function WorkspacePage() {

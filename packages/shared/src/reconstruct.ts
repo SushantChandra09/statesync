@@ -7,6 +7,7 @@ import {
   documentSchema,
   filtersSchema,
   pendingActionSchema,
+  entrySchema,
   widgetSchema,
   type OperationalContext,
   type WorkspaceDocument,
@@ -84,6 +85,12 @@ export function reconstructDocument(input: unknown, title: string): { document: 
     if (widget.success) widgets[id] = widget.data;
     else issues.push({ section: "content", reason: `Widget ${id} could not be restored` });
   }
+  const entries: NonNullable<WorkspaceDocument["data"]["entries"]> = {};
+  for (const [id, candidate] of Object.entries(isRecord(data.entries) ? data.entries : {})) {
+    const entry = entrySchema.safeParse(candidate);
+    if (entry.success) entries[id] = entry.data;
+    else issues.push({ section: "content", reason: `Data entry ${id} could not be restored` });
+  }
   const filters = filtersSchema.safeParse(data.filters);
   if (!filters.success) issues.push({ section: "content", reason: "Filters were reset to defaults" });
   const drafts = documentSchema.shape.drafts.safeParse(migrated.drafts);
@@ -102,6 +109,7 @@ export function reconstructDocument(input: unknown, title: string): { document: 
       filters: filters.success ? filters.data : fallback.data.filters,
       ...(data.market === "india" ? { market: "india" as const } : {}),
       widgets,
+      ...(Object.keys(entries).length ? { entries } : {}),
       widgetOrder: Array.isArray(data.widgetOrder) ? data.widgetOrder.filter((id): id is string => typeof id === "string") : [],
     },
     drafts: drafts.success ? drafts.data : fallback.drafts,

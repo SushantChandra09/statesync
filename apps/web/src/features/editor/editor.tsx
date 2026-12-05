@@ -9,12 +9,13 @@ import type { WorkspaceEngine } from "@/engine/workspace-engine";
 import type { ApiClient } from "@/lib/api-client";
 import { cn, timeAgo } from "@/lib/utils";
 import { Canvas } from "./canvas";
+import { DataPanel } from "./data-panel";
 import { AddWidgetDialog, Calculator, FilterBar, Inspector, Library } from "./panels";
 import { Notices } from "./recovery-banner";
 import { Review } from "./review";
 import { useEngine } from "./use-engine";
 
-export function Editor({ engine, client, floatingNotices = false, currentDeviceId }: { engine: WorkspaceEngine; client: ApiClient; floatingNotices?: boolean; currentDeviceId?: string }) {
+export function Editor({ engine, client, floatingNotices = false, currentDeviceId, dataEntry = false }: { engine: WorkspaceEngine; client: ApiClient; floatingNotices?: boolean; currentDeviceId?: string; dataEntry?: boolean }) {
   const snapshot = useEngine(engine);
   if (snapshot.loadError) return <div role="alert" className="rounded-xl border border-danger/30 p-6 text-danger">{snapshot.loadError} <Button size="sm" className="ml-3" onClick={() => void engine.load()}>Retry</Button></div>;
   if (!snapshot.ready) return <Spinner label="Reconstructing your workspace" />;
@@ -62,6 +63,7 @@ export function Editor({ engine, client, floatingNotices = false, currentDeviceI
       </nav>
       {snapshot.openConflicts.length && context.stage === "review" ? groupConflicts(snapshot.openConflicts).map((group) => <ConflictCard key={group.map((item) => `${item.id}:${item.workspaceVersion}`).join()} conflicts={group} client={client} currentDeviceId={currentDeviceId} document={snapshot.document} onResolved={(state) => engine.adopt(state)} onStale={() => void engine.refresh()} />) : null}
       <FilterBar engine={engine} snapshot={snapshot} />
+      {dataEntry && editing ? <DataPanel engine={engine} snapshot={snapshot} /> : null}
       <div className={cn("grid grid-cols-[minmax(0,1fr)] items-start gap-3", showLibrary && showSide ? "xl:grid-cols-[14rem_minmax(0,1fr)_18rem] lg:grid-cols-[minmax(0,1fr)_18rem]" : showLibrary ? "lg:grid-cols-[14rem_minmax(0,1fr)]" : showSide ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : context.stage === "review" ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : "")}>
         {showLibrary ? <div className={cn("min-w-0", showSide && "lg:col-span-2 xl:col-span-1")}><Library engine={engine} snapshot={snapshot} /></div> : null}
         <Canvas engine={engine} snapshot={snapshot} />

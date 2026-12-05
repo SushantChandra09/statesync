@@ -14,6 +14,7 @@ Web apps save documents and forget the person's place. A dropped connection, a c
 - Context capture: route, stage, selection, open panels, tabs, open dialog and its draft, search text, page, canvas and inspector scroll.
 - Offline first: IndexedDB replica and operation queue, service worker app shell, foreground retry with backoff, Background Sync where available.
 - Field-level merge with explicit conflicts, idempotent operations and row-locked transactions.
+- Manual data entry: add or remove your own sales figures; charts include them and they sync, work offline and appear in version history.
 - Unexpected close notice: if the browser dies while a workspace is open, reopening it reports the restored stage, last action and unsynced changes.
 - Recovery Center with confidence score and a list of what could not be reconstructed.
 - Version history (compare, inspect, restore), conflict center, device management with revocation.
@@ -194,7 +195,7 @@ npm run typecheck
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| shared | 15 | capture, merge, conflicts, reconstruction, migrations, calculator |
+| shared | 17 | capture, merge, conflicts, reconstruction, migrations, calculator |
 | api | 11 | auth, authorization, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
 | web | 6 | engine against a real API and IndexedDB (fake-indexeddb): restart, unexpected close, offline, lost response, cross-device, discard |
 

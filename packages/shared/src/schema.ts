@@ -44,6 +44,21 @@ export const filtersSchema = z.object({
   period: z.enum(periods),
 });
 
+export const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+export const MAX_ENTRIES = 300;
+const amount = z.number().finite().min(0).max(1_000_000_000);
+
+export const entrySchema = z.object({
+  id: idSchema,
+  month: z.enum(monthNames),
+  region: z.enum(regions).refine((region) => region !== "all", "Choose a region"),
+  channel: z.enum(channels).refine((channel) => channel !== "all", "Choose a channel"),
+  product: z.string().trim().min(1).max(40),
+  revenue: amount,
+  orders: amount.int(),
+  profit: z.number().finite().min(-1_000_000_000).max(1_000_000_000),
+});
+
 export const pendingActionSchema = z.object({
   id: idSchema,
   type: z.enum(["add-widget", "publish", "follow-up"]),
@@ -61,6 +76,7 @@ export const documentSchema = z
       filters: filtersSchema,
       widgets: z.record(idSchema, widgetSchema),
       widgetOrder: z.array(idSchema).max(60),
+      entries: z.record(idSchema, entrySchema).refine((entries) => Object.keys(entries).length <= MAX_ENTRIES, `A dashboard holds up to ${MAX_ENTRIES} entries`).optional(),
     }),
     drafts: z.object({
       notes: longText,
@@ -100,6 +116,7 @@ export type StageId = (typeof stageIds)[number];
 export type Widget = z.infer<typeof widgetSchema>;
 export type Filters = z.infer<typeof filtersSchema>;
 export type Market = (typeof markets)[number];
+export type DataEntry = z.infer<typeof entrySchema>;
 export type PendingAction = z.infer<typeof pendingActionSchema>;
 export type WorkspaceDocument = z.infer<typeof documentSchema>;
 export type OperationalContext = z.infer<typeof contextSchema>;

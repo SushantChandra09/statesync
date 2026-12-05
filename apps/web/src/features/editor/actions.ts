@@ -1,4 +1,4 @@
-import type { Widget, WorkspaceDocument } from "@statesync/shared";
+import type { DataEntry, Widget, WorkspaceDocument } from "@statesync/shared";
 import type { WorkspaceEngine } from "@/engine/workspace-engine";
 
 export function addWidget(engine: WorkspaceEngine, title: string, type: Widget["type"]) {
@@ -33,6 +33,20 @@ export function updateWidget<K extends keyof Widget>(engine: WorkspaceEngine, id
   engine.edit(`Changed ${key} of “${title}”`, (draft) => {
     const widget = draft.data.widgets[id];
     if (widget) widget[key] = value;
+  });
+}
+
+export function addEntry(engine: WorkspaceEngine, entry: Omit<DataEntry, "id">) {
+  const id = `e-${crypto.randomUUID().slice(0, 12)}`;
+  engine.edit(`Added data for ${entry.product}, ${entry.month}`, (draft) => {
+    draft.data.entries = { ...draft.data.entries, [id]: { id, ...entry } };
+  });
+}
+
+export function removeEntry(engine: WorkspaceEngine, id: string) {
+  const entry = engine.getSnapshot().document.data.entries?.[id];
+  engine.edit(`Removed data for ${entry?.product ?? "an entry"}`, (draft) => {
+    delete draft.data.entries?.[id];
   });
 }
 

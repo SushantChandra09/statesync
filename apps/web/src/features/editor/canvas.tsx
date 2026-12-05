@@ -78,7 +78,7 @@ export function Canvas({ engine, snapshot }: { engine: WorkspaceEngine; snapshot
                   )}
                 </div>
                 <div onClick={() => select(id, false)}>
-                  <WidgetView widget={widget} filters={document.data.filters} market={document.data.market} />
+                  <WidgetView widget={widget} filters={document.data.filters} market={document.data.market} entries={document.data.entries} />
                 </div>
               </motion.article>
             );

@@ -1,4 +1,4 @@
-import { createEmptyDocument, type Filters, type Market, type Widget, type WorkspaceDocument } from "./schema";
+import { createEmptyDocument, monthNames, type DataEntry, type Filters, type Market, type Widget, type WorkspaceDocument } from "./schema";
 import { channels, dimensions, globalRegions, indiaRegions, metrics } from "./schema";
 
 interface SalesRecord {
@@ -12,7 +12,7 @@ interface SalesRecord {
   profit: number;
 }
 
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const months: readonly string[] = monthNames;
 interface MarketProfile {
   regions: readonly string[];
   products: string[];
@@ -48,13 +48,21 @@ const buildRecords = ({ regions, products, scale, monthBoost, regionOrder }: Mar
 
 const salesRecords: Record<Market, SalesRecord[]> = { global: buildRecords(profiles.global), india: buildRecords(profiles.india) };
 
-export function aggregateSales(filters: Filters, metric: (typeof metrics)[number], groupBy: (typeof dimensions)[number], market: Market = "global"): { label: string; value: number }[] {
+export const marketProducts = (market: Market = "global"): string[] => [...profiles[market].products];
+
+export function matchesFilters(record: { month: string; region: string; channel: string }, filters: Filters): boolean {
   const span = filters.period === "3m" ? 3 : filters.period === "6m" ? 6 : 12;
+  return (
+    months.indexOf(record.month) >= 12 - span &&
+    (filters.region === "all" || record.region === filters.region) &&
+    (filters.channel === "all" || record.channel === filters.channel)
+  );
+}
+
+export function aggregateSales(filters: Filters, metric: (typeof metrics)[number], groupBy: (typeof dimensions)[number], market: Market = "global", entries: DataEntry[] = []): { label: string; value: number }[] {
   const totals = new Map<string, number>();
-  for (const record of salesRecords[market]) {
-    if (record.monthIndex < 12 - span) continue;
-    if (filters.region !== "all" && record.region !== filters.region) continue;
-    if (filters.channel !== "all" && record.channel !== filters.channel) continue;
+  for (const record of [...salesRecords[market], ...entries]) {
+    if (!matchesFilters(record, filters)) continue;
     totals.set(record[groupBy], (totals.get(record[groupBy]) ?? 0) + record[metric]);
   }
   return [...totals].map(([label, value]) => ({ label, value }));
