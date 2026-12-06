@@ -6,3 +6,5 @@ export * from "./summary";
 export * from "./sample";
 export * from "./calculator";
 export * from "./api";
+export * from "./sensitive";
+export * from "./capsule";

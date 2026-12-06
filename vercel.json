@@ -3,6 +3,9 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build -w @statesync/web",
   "outputDirectory": "apps/web/dist",
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/shop-demo", "destination": "/shop-demo/index.html" },
+    { "source": "/((?!assets/|shop-demo/).*)", "destination": "/index.html" }
+  ],
   "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
 }

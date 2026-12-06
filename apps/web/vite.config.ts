@@ -10,7 +10,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 5173, proxy },
   preview: { port: 4173, proxy },
-  build: { rollupOptions: { output: { manualChunks: { charts: ["recharts"], motion: ["framer-motion"] } } } },
+  build: { rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), shop: fileURLToPath(new URL("./shop-demo/index.html", import.meta.url)) }, output: { manualChunks: { charts: ["recharts"], motion: ["framer-motion"] } } } },
   plugins: [
     react(),
     VitePWA({

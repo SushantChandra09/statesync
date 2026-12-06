@@ -14,6 +14,8 @@ Web apps save documents and forget the person's place. A dropped connection, a c
 - Context capture: route, stage, selection, open panels, tabs, open dialog and its draft, search text, page, canvas and inspector scroll.
 - Offline first: IndexedDB replica and operation queue, service worker app shell, foreground retry with backoff, Background Sync where available.
 - Field-level merge with explicit conflicts, idempotent operations and row-locked transactions.
+- Resume any website: one script tag saves what a visitor types, their step and scroll position, and restores it on another device through a QR code or link. A demo shop at `/shop-demo/` uses it.
+- Sharing and roles: owners invite people by email as editors or viewers. The API checks the role on every request and socket join, viewers get a read-only dashboard, and changes reach everyone's devices.
 - Manual data entry: add or remove your own sales figures; charts include them and they sync, work offline and appear in version history.
 - Unexpected close notice: if the browser dies while a workspace is open, reopening it reports the restored stage, last action and unsynced changes.
 - Recovery Center with confidence score and a list of what could not be reconstructed.
@@ -105,9 +107,34 @@ Document and context schemas are versioned (currently 2) with migrations from ve
 | StateOperation | processed operations, primary key gives idempotency |
 | SyncCursor | last version each device received |
 | Conflict | base, local, remote, resolution |
+| Capsule | saved page state for the embeddable script, keyed by an unguessable secret that is stored hashed |
+| WorkspaceMember | who can open a workspace and with which role: owner, editor or viewer |
+| WorkspaceInvite | invitations by email that attach when the person signs up |
 | ActivityLog | audit timeline |
 
 Row level security is enabled with no policies, so Supabase's public data API cannot read these tables. The API connects as the table owner.
+
+## Resume any website
+
+Add one line to any page:
+
+```html
+<script src="https://YOUR-FRONTEND/statesync.js" data-api="https://YOUR-API" defer></script>
+```
+
+What it does:
+- Saves form fields (text, selects, radios, checkboxes, details sections), the scroll position and the current route, as the visitor works. Changes are sent as small per-field updates, so two devices editing different fields never conflict.
+- Shows a small StateSync button. It opens a panel with a QR code and link to continue on another device, a list of what is saved, and a button that deletes everything.
+- On the other device it fills in empty fields only. It never overwrites something the visitor already typed, and it offers an Undo. If the other device changes the page later, the visitor is asked before anything is applied.
+- Offline changes wait in IndexedDB and are sent when the connection returns.
+
+What it never saves: password fields, fields marked with a card, one-time-code or password autocomplete type, fields whose name or id looks like a password, card number, CVV, PIN, token or similar, and anything inside an element with `data-statesync="off"`. The API rejects such names as well.
+
+For app state that is not a form field, such as a wizard step: `StateSync.set("step", 2)` saves it and `StateSync.on("step", (value) => ...)` is called when it is restored. Options on the script tag: `data-site`, `data-exclude` (a CSS selector), `data-badge="off"`, `data-manual`.
+
+How access works: there is no account. The first save creates a saved page and the browser keeps a random secret for it. The link or QR code carries that secret in the part after `#`, which is never sent to a server, and the API stores only its hash. Anyone holding the link can continue the page, so it should be treated like a private link. Saved pages expire 14 days after the last change.
+
+The `/api/capsules` routes accept requests from any website, because they are authenticated by that secret and not by cookies. All other routes stay restricted to the web app.
 
 ## Folder structure
 
@@ -196,12 +223,13 @@ npm run typecheck
 | Suite | Tests | Covers |
 | --- | --- | --- |
 | shared | 17 | capture, merge, conflicts, reconstruction, migrations, calculator |
-| api | 11 | auth, authorization, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
+| api | 23 | auth, authorization, owner/editor/viewer roles, invites, saved pages for other websites, validation, sync, duplicates, resolution, recovery, history, concurrency, sockets, Supabase JWKS, AI fallback |
 | web | 6 | engine against a real API and IndexedDB (fake-indexeddb): restart, unexpected close, offline, lost response, cross-device, discard |
 
 ## Known limitations
 
-- **Role-based access control is not implemented.** Access is single-owner per workspace; there are no roles, sharing or captured permissions.
+- The embeddable script restores form fields, scroll position, the route and values set through its API. It does not restore video position, canvas contents, sign-in sessions or state held only in a page's own JavaScript. A page must include the script tag; it cannot be applied to a site you do not control.
+- Roles are per workspace (owner, editor, viewer). There are no organisations, teams or per-widget permissions. Invites are matched by the signed-in email address and are not sent as emails.
 - Deployed on Vercel, Render and Supabase and checked by hand. Automated tests do not run against those services: Supabase token validation is tested with a locally served JWKS, and Gemini with a substitute generator.
 - A second device cannot see changes that never left an offline device. Recovery says so and lowers confidence.
 - Conflicts are per field. Two edits inside one text field are not merged character by character.

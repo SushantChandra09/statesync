@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A plain demo shop that resumes on any device with one script tag." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Kaveri Handlooms demo shop</title>
+    <style>
+      :root { --ink: #1f1a17; --muted: #5f564f; --paper: #fbf7f0; --card: #ffffff; --line: #e4d9c8; --accent: #9a3412; --accent-dark: #7c2d12; --indigo: #1e3a5f; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      a { color: var(--indigo); }
+      .skip { position: absolute; left: -999px; }
+      .skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px; z-index: 10; }
+      header.site { background: var(--indigo); color: #fff; }
+      header.site div { max-width: 960px; margin: 0 auto; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }
+      header.site strong { font-family: Georgia, "Times New Roman", serif; font-size: 22px; letter-spacing: 0.01em; }
+      header.site span { font-size: 14px; opacity: 0.85; }
+      main { max-width: 960px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+      main > * { min-width: 0; }
+      @media (min-width: 860px) { main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; } .wide { grid-column: 1 / -1; } }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+      h1 { margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif; font-size: 28px; line-height: 1.2; }
+      h2 { margin: 0 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+      p { margin: 0 0 12px; }
+      .muted { color: var(--muted); font-size: 14px; }
+      .notice { border-left: 4px solid var(--accent); background: #fff4e8; }
+      ol.try { margin: 0; padding-left: 20px; }
+      ol.try li { margin-bottom: 6px; }
+      .steps { display: flex; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+      .steps li { flex: 1; padding: 6px 8px; border-bottom: 3px solid var(--line); font-size: 14px; color: var(--muted); }
+      .steps li[aria-current="step"] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
+      fieldset { border: 0; margin: 0; padding: 0; }
+      legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+      .field { display: block; margin-bottom: 12px; }
+      .field > span { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+      input[type="text"], input[type="tel"], input[type="email"], input[type="number"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #c9bba5; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+      textarea { min-height: 84px; resize: vertical; }
+      .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+      .choice { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+      .choice input { margin-top: 5px; }
+      details { margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+      summary { cursor: pointer; font-weight: 600; }
+      button.btn { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      button.btn:hover { background: var(--accent-dark); }
+      button.btn.ghost { background: #fff; color: var(--accent); }
+      .nav { display: flex; gap: 10px; justify-content: space-between; margin-top: 16px; }
+      :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+      .summary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+      .summary dd { margin: 0; text-align: right; }
+      .summary .total { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; font-weight: 700; }
+      .lock { background: #eef5ee; border: 1px solid #c6dcc6; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+      pre { margin: 0 0 8px; padding: 12px; overflow: auto; border-radius: 8px; background: #1f2937; color: #e5e7eb; font-size: 13px; }
+      .done { text-align: center; padding: 24px 8px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#order">Skip to the order form</a>
+    <header class="site">
+      <div>
+        <strong>Kaveri Handlooms</strong>
+        <span>Demo shop · no real orders or payments</span>
+      </div>
+    </header>
+    <main>
+      <section class="card notice wide" aria-labelledby="about">
+        <h1 id="about">A normal website that resumes itself</h1>
+        <p>This shop is plain HTML. The only StateSync code on the page is one script tag. Whatever you type here is saved, so you can continue on your phone or in another browser.</p>
+        <ol class="try">
+          <li>Fill in a few fields and move to the next step.</li>
+          <li>Press the <strong>StateSync</strong> button at the bottom left, then <strong>Continue on another device</strong>.</li>
+          <li>Scan the code with your phone, or open the link in a private window. Your answers and your step are already there.</li>
+        </ol>
+      </section>
+
+      <form id="order" class="card" novalidate autocomplete="on" aria-labelledby="order-title">
+        <h2 id="order-title">Place your order</h2>
+        <ol class="steps" aria-label="Order steps">
+          <li data-step-label="1">1. Your details</li>
+          <li data-step-label="2">2. Delivery</li>
+          <li data-step-label="3">3. Payment</li>
+        </ol>
+
+        <fieldset data-step="1">
+          <legend>Your details</legend>
+          <label class="field"><span>Product</span>
+            <select name="product" id="product">
+              <option value="chanderi">Chanderi cotton silk saree, 3200</option>
+              <option value="ikat">Pochampally ikat dupatta, 1450</option>
+              <option value="stole">Kanchipuram silk stole, 2800</option>
+            </select>
+          </label>
+          <label class="field"><span>Quantity</span><input type="number" name="quantity" id="quantity" min="1" max="10" value="1" inputmode="numeric" /></label>
+          <label class="field"><span>Full name</span><input type="text" name="fullname" autocomplete="name" /></label>
+          <div class="row">
+            <label class="field"><span>Mobile number</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" /></label>
+            <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" /></label>
+          </div>
+        </fieldset>
+
+        <fieldset data-step="2" hidden>
+          <legend>Delivery</legend>
+          <label class="field"><span>Address</span><textarea name="address" autocomplete="street-address"></textarea></label>
+          <div class="row">
+            <label class="field"><span>City</span>
+              <select name="city">
+                <option value="">Choose a city</option>
+                <option>Mumbai</option><option>Delhi</option><option>Bengaluru</option><option>Chennai</option><option>Hyderabad</option><option>Pune</option><option>Kolkata</option>
+              </select>
+            </label>
+            <label class="field"><span>Pincode</span><input type="text" name="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" /></label>
+          </div>
+          <p class="field" style="margin-bottom: 6px"><span style="font-weight: 600; font-size: 14px">Delivery speed</span></p>
+          <label class="choice"><input type="radio" name="delivery" value="standard" checked /><span>Standard, 5 to 7 days, free</span></label>
+          <label class="choice"><input type="radio" name="delivery" value="express" /><span>Express, 2 days, 199</span></label>
+          <label class="choice"><input type="checkbox" name="giftwrap" /><span>Gift wrap this order</span></label>
+          <details id="giftdetails">
+            <summary>Add a gift message</summary>
+            <label class="field" style="margin-top: 8px"><span>Message on the card</span><textarea name="giftnote"></textarea></label>
+          </details>
+        </fieldset>
+
+        <fieldset data-step="3" hidden>
+          <legend>Payment</legend>
+          <p class="lock">These three fields are never saved by StateSync. If you continue on another device you will type them again.</p>
+          <label class="field"><span>Card number</span><input type="text" name="cardnumber" inputmode="numeric" autocomplete="cc-number" /></label>
+          <div class="row">
+            <label class="field"><span>Expiry</span><input type="text" name="expiry" autocomplete="cc-exp" placeholder="MM/YY" /></label>
+            <label class="field"><span>CVV</span><input type="text" name="cvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" /></label>
+          </div>
+          <p class="muted">This is a demo. Pressing the button below does not charge anything or create an order.</p>
+        </fieldset>
+
+        <div class="nav">
+          <button type="button" class="btn ghost" id="back" hidden>Back</button>
+          <button type="button" class="btn" id="next">Next</button>
+          <button type="button" class="btn" id="place" hidden>Place order (demo)</button>
+        </div>
+        <div class="done" id="done" hidden role="status"></div>
+      </form>
+
+      <aside class="card summary" aria-labelledby="summary-title">
+        <h2 id="summary-title">Order summary</h2>
+        <dl>
+          <dt id="line-name">Chanderi cotton silk saree</dt><dd id="line-price">3,200</dd>
+          <dt>Quantity</dt><dd id="line-qty">1</dd>
+          <dt>Delivery</dt><dd id="line-delivery">Free</dd>
+          <dt class="total">Total</dt><dd class="total" id="line-total">3,200</dd>
+        </dl>
+      </aside>
+
+      <section class="card wide" aria-labelledby="embed">
+        <h2 id="embed">Add this to your own website</h2>
+        <p>Paste one line before the closing body tag. Forms, scroll position and anything you register with <code>StateSync.set</code> resume on the next device.</p>
+        <pre id="snippet"></pre>
+        <p class="muted">Add <code>data-statesync="off"</code> to any field or section you never want saved. Passwords, card numbers and codes are skipped automatically.</p>
+      </section>
+    </main>
+
+    <script src="/statesync.js" id="sdk" data-api="%VITE_API_URL%" defer></script>
+    <script>
+      (function () {
+        var prices = { chanderi: ["Chanderi cotton silk saree", 3200], ikat: ["Pochampally ikat dupatta", 1450], stole: ["Kanchipuram silk stole", 2800] };
+        var form = document.getElementById("order");
+        var panels = Array.prototype.slice.call(form.querySelectorAll("[data-step]"));
+        var labels = Array.prototype.slice.call(form.querySelectorAll("[data-step-label]"));
+        var back = document.getElementById("back");
+        var next = document.getElementById("next");
+        var place = document.getElementById("place");
+        var step = 1;
+        var money = function (value) { return value.toLocaleString("en-IN"); };
+
+        function show(target) {
+          step = Math.min(3, Math.max(1, Number(target) || 1));
+          panels.forEach(function (panel) { panel.hidden = Number(panel.getAttribute("data-step")) !== step; });
+          labels.forEach(function (label) {
+            if (Number(label.getAttribute("data-step-label")) === step) label.setAttribute("aria-current", "step");
+            else label.removeAttribute("aria-current");
+          });
+          back.hidden = step === 1;
+          next.hidden = step === 3;
+          place.hidden = step !== 3;
+        }
+
+        function summarize() {
+          var item = prices[form.elements.product.value] || prices.chanderi;
+          var quantity = Math.min(10, Math.max(1, parseInt(form.elements.quantity.value, 10) || 1));
+          var express = form.elements.delivery.value === "express";
+          document.getElementById("line-name").textContent = item[0];
+          document.getElementById("line-price").textContent = money(item[1]);
+          document.getElementById("line-qty").textContent = String(quantity);
+          document.getElementById("line-delivery").textContent = express ? "199" : "Free";
+          document.getElementById("line-total").textContent = money(item[1] * quantity + (express ? 199 : 0));
+        }
+
+        function go(target) {
+          show(target);
+          if (window.StateSync) window.StateSync.set("step", step);
+          form.scrollIntoView({ block: "start" });
+        }
+
+        next.addEventListener("click", function () { go(step + 1); });
+        back.addEventListener("click", function () { go(step - 1); });
+        place.addEventListener("click", function () {
+          var name = (form.elements.fullname.value || "").trim() || "there";
+          var done = document.getElementById("done");
+          done.textContent = "Thank you, " + name + ". This was a demo, so nothing was ordered or charged.";
+          done.hidden = false;
+        });
+        form.addEventListener("input", summarize);
+        form.addEventListener("change", summarize);
+        form.addEventListener("submit", function (event) { event.preventDefault(); });
+
+        var tag = document.getElementById("sdk");
+        var declared = tag.getAttribute("data-api") || "";
+        var api = declared && declared.indexOf("%") === -1 ? declared : location.origin;
+        document.getElementById("snippet").textContent = '<script src="' + location.origin + '/statesync.js" data-api="' + api + '" defer><\/script>';
+
+        show(1);
+        summarize();
+        window.addEventListener("load", function () {
+          if (window.StateSync) window.StateSync.on("step", function (value) { show(value); summarize(); });
+        });
+      })();
+    </script>
+  </body>
+</html>

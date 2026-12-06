@@ -13,6 +13,7 @@ import { errorHandler, HttpError } from "./errors";
 import { createRealtime } from "./realtime";
 import { aiRoutes } from "./routes/ai";
 import { authRoutes } from "./routes/auth";
+import { capsuleRoutes } from "./routes/capsules";
 import { conflictRoutes } from "./routes/conflicts";
 import { deviceRoutes } from "./routes/devices";
 import { sessionRoutes } from "./routes/sessions";
@@ -40,6 +41,7 @@ export function createApplication(env: Env, options: { generator?: TextGenerator
   const app = express();
   app.set("trust proxy", 1);
   app.use(helmet());
+  app.use("/api/capsules", cors({ origin: true, methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"], allowedHeaders: ["authorization", "content-type"], maxAge: 600 }), express.json({ limit: "64kb" }), capsuleRoutes(context));
   app.use(cors({ origin: origins }));
   if (env.NODE_ENV !== "test") {
     app.use(pinoHttp({ logger: pino({ redact: ["req.headers.authorization", "req.headers.cookie"] }), serializers: { req: (request) => ({ method: request.method, url: request.url }), res: (response) => ({ status: response.statusCode }) } }));

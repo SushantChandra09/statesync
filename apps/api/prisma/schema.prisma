@@ -237,3 +237,16 @@ model ActivityLog {
   @@index([userId, createdAt])
   @@index([workspaceId, createdAt])
 }
+
+model Capsule {
+  id         String   @id @default(uuid()) @db.Uuid
+  secretHash String
+  site       String
+  state      Json     @default("{}")
+  revision   Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  expiresAt  DateTime
+
+  @@index([expiresAt])
+}
