@@ -4,12 +4,13 @@ import { toJson, type Database } from "../db";
 import { notFound } from "../errors";
 import type { Realtime } from "../realtime";
 import { documentOf, toSessionDto, unsavedPaths } from "./dto";
-import { readWorkspaceState } from "./workspaces";
+import { accessWorkspace, readWorkspaceState } from "./workspaces";
 
 export function createRecoveryService(database: Database, realtime: Realtime) {
   async function inspect(userId: string, sessionId: string, requestingDeviceId: string, localPendingCount: number) {
     const session = await database.session.findFirst({ where: { id: sessionId, userId }, include: { workspace: true, device: true } });
     if (!session) throw notFound("Session");
+    await accessWorkspace(database, userId, session.workspaceId);
     const openConflicts = await database.conflict.count({ where: { workspaceId: session.workspaceId, status: "OPEN" } });
     const dto = toSessionDto(session, realtime.isConnected(session.deviceId), openConflicts);
     const reconstruction = reconstructSession({

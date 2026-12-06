@@ -1,4 +1,4 @@
-import type { ConflictDto, OperationalContext, Operation, WorkspaceDocument } from "@statesync/shared";
+import type { ConflictDto, OperationalContext, Operation, WorkspaceDocument, WorkspaceRole } from "@statesync/shared";
 import Dexie, { type Table } from "dexie";
 
 export interface ReplicaRecord {
@@ -6,6 +6,7 @@ export interface ReplicaRecord {
   scope: string;
   workspaceId: string;
   name: string;
+  role?: WorkspaceRole;
   serverDocument: WorkspaceDocument;
   savedDocument: WorkspaceDocument;
   version: number;

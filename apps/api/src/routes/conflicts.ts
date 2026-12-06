@@ -19,7 +19,7 @@ export function conflictRoutes(context: AppContext) {
 
   router.get("/:id", route(async (request, response) => {
     const userId = userIdOf(response);
-    const conflict = await database.conflict.findFirst({ where: { id: validate(idParams, request.params).id, workspace: { ownerId: userId } }, include: { workspace: true } });
+    const conflict = await database.conflict.findFirst({ where: { id: validate(idParams, request.params).id, workspace: { members: { some: { userId } } } }, include: { workspace: true } });
     if (!conflict) throw notFound("Conflict");
     response.json({ data: toConflictDto(conflict, conflict.workspace, await deviceNames(database, userId)) });
   }));

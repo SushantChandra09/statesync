@@ -4,7 +4,7 @@ import { deviceOf, requireDevice, userIdOf, type AppContext } from "../context";
 import { toJson } from "../db";
 import { HttpError, notFound, route, validate } from "../errors";
 import { toSessionDto } from "../services/dto";
-import { findOwnedWorkspace } from "../services/workspaces";
+import { findWorkspace } from "../services/workspaces";
 import { idParams } from "./workspaces";
 
 export function sessionRoutes(context: AppContext) {
@@ -12,8 +12,8 @@ export function sessionRoutes(context: AppContext) {
   const { database, realtime, recovery } = context;
 
   async function readSessions(userId: string, id?: string) {
-    const sessions = await database.session.findMany({ where: { userId, id }, include: { workspace: true, device: true }, orderBy: { lastActiveAt: "desc" }, take: 100 });
-    const counts = await database.conflict.groupBy({ by: ["workspaceId"], where: { status: "OPEN", workspace: { ownerId: userId } }, _count: true });
+    const sessions = await database.session.findMany({ where: { userId, id, workspace: { members: { some: { userId } } } }, include: { workspace: true, device: true }, orderBy: { lastActiveAt: "desc" }, take: 100 });
+    const counts = await database.conflict.groupBy({ by: ["workspaceId"], where: { status: "OPEN", workspace: { members: { some: { userId } } } }, _count: true });
     const conflicts = new Map(counts.map((entry) => [entry.workspaceId, entry._count]));
     return sessions.map((session) => toSessionDto(session, realtime.isConnected(session.deviceId), conflicts.get(session.workspaceId) ?? 0));
   }
@@ -31,7 +31,7 @@ export function sessionRoutes(context: AppContext) {
   router.post("/", requireDevice(context), route(async (request, response) => {
     const { workspaceId } = validate(sessionCreateSchema, request.body);
     const userId = userIdOf(response);
-    await findOwnedWorkspace(database, userId, workspaceId);
+    await findWorkspace(database, userId, workspaceId);
     const key = { workspaceId, deviceId: deviceOf(response).id };
     const session = await database.session.upsert({
       where: { workspaceId_deviceId: key },

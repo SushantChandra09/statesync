@@ -48,7 +48,7 @@ export function createRealtime(auth: AuthService, database: Database): Realtime 
       });
 
     handle("workspace:join", async (workspaceId) => {
-      await database.workspace.findFirstOrThrow({ where: { id: workspaceId, ownerId: principal.user.id }, select: { id: true } });
+      await database.workspaceMember.findFirstOrThrow({ where: { workspaceId, userId: principal.user.id }, select: { id: true } });
       await socket.join(`workspace:${workspaceId}`);
     });
     handle("workspace:leave", async (workspaceId) => {

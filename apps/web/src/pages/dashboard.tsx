@@ -105,12 +105,13 @@ export default function Dashboard() {
                       <LayoutGrid size={16} className="text-primary" />
                       <Link to={`/app/workspaces/${workspace.id}`} className="min-w-0 flex-1 hover:text-primary">
                         <p className="truncate font-medium">{workspace.name}</p>
-                        <p className="text-xs text-muted">{workspace.widgetCount} widgets · v{workspace.version} · updated {timeAgo(workspace.updatedAt)}</p>
+                        <p className="text-xs text-muted">{workspace.widgetCount} widgets · v{workspace.version} · updated {timeAgo(workspace.updatedAt)}{workspace.role === "OWNER" ? "" : ` · shared by ${workspace.ownerName}`}</p>
                       </Link>
+                      {workspace.role === "OWNER" ? null : <Badge tone={workspace.role === "VIEWER" ? "warning" : "neutral"}>{workspace.role === "VIEWER" ? "View only" : "Can edit"}</Badge>}
                       {workspace.unsavedFields ? <Badge tone="warning">{workspace.unsavedFields} unsaved</Badge> : <Badge tone="success">Saved</Badge>}
                       {workspace.openConflicts ? <Badge tone="danger">{workspace.openConflicts} conflicts</Badge> : null}
-                      <Button variant="ghost" size="icon" aria-label={`Rename ${workspace.name}`} disabled={!online} onClick={() => setForm({ workspace })}><Pencil size={13} /></Button>
-                      <Confirm title="Delete workspace?" description={`“${workspace.name}” and its history will be permanently deleted.`} confirmLabel="Delete" onConfirm={async () => { await api.delete(`/workspaces/${workspace.id}`); await queryClient.invalidateQueries(); }} trigger={(open) => <Button variant="ghost" size="icon" aria-label={`Delete ${workspace.name}`} disabled={!online} onClick={open}><Trash2 size={13} /></Button>} />
+                      {workspace.role === "VIEWER" ? null : <Button variant="ghost" size="icon" aria-label={`Rename ${workspace.name}`} disabled={!online} onClick={() => setForm({ workspace })}><Pencil size={13} /></Button>}
+                      {workspace.role !== "OWNER" ? null : <Confirm title="Delete workspace?" description={`“${workspace.name}” and its history will be permanently deleted.`} confirmLabel="Delete" onConfirm={async () => { await api.delete(`/workspaces/${workspace.id}`); await queryClient.invalidateQueries(); }} trigger={(open) => <Button variant="ghost" size="icon" aria-label={`Delete ${workspace.name}`} disabled={!online} onClick={open}><Trash2 size={13} /></Button>} />}
                     </li>
                   ))}
                 </ul>

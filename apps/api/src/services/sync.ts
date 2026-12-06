@@ -24,7 +24,7 @@ import { toJson, type Database, type Transaction } from "../db";
 import { HttpError, notFound } from "../errors";
 import type { Realtime } from "../realtime";
 import { documentOf } from "./dto";
-import { lockOwnedWorkspace, readWorkspaceState } from "./workspaces";
+import { audienceOf, lockWorkspace, readWorkspaceState } from "./workspaces";
 
 type SyncInput = z.output<typeof syncSchema>;
 type ResolveInput = z.output<typeof resolveSchema>;
@@ -64,7 +64,7 @@ export function createSyncService(database: Database, realtime: Realtime) {
   async function applyBatch(userId: string, device: Device, input: SyncInput) {
     return database.$transaction(
       async (transaction) => {
-        const workspace = await lockOwnedWorkspace(transaction, userId, input.workspaceId);
+        const workspace = await lockWorkspace(transaction, userId, input.workspaceId, input.operations.length ? "EDITOR" : "VIEWER");
         let state = workingStateOf(workspace);
         const results: OperationResultDto[] = [];
         const applied: Change[] = [];
@@ -138,19 +138,23 @@ export function createSyncService(database: Database, realtime: Realtime) {
     );
   }
 
+  async function announce(workspaceId: string, event: string, payload: Record<string, unknown>) {
+    for (const memberId of await audienceOf(database, workspaceId)) realtime.toUser(memberId, event, payload);
+  }
+
   return {
     async synchronize(userId: string, device: Device, input: SyncInput) {
       const base = { workspaceId: input.workspaceId, deviceId: device.id };
-      if (input.operations.length) realtime.toUser(userId, "sync:started", { ...base, operations: input.operations.length });
+      if (input.operations.length) await announce(input.workspaceId, "sync:started", { ...base, operations: input.operations.length });
       try {
         const outcome = await applyBatch(userId, device, input);
         if (outcome.changed) {
           const payload = { ...base, version: outcome.version, paths: outcome.paths };
-          realtime.toUser(userId, "state:changed", payload);
-          realtime.toUser(userId, "workspace:updated", payload);
+          await announce(input.workspaceId, "state:changed", payload);
+          await announce(input.workspaceId, "workspace:updated", payload);
         }
-        if (outcome.conflictIds.length) realtime.toUser(userId, "conflict:detected", { ...base, conflictIds: outcome.conflictIds });
-        if (input.operations.length) realtime.toUser(userId, "sync:completed", { ...base, version: outcome.version });
+        if (outcome.conflictIds.length) await announce(input.workspaceId, "conflict:detected", { ...base, conflictIds: outcome.conflictIds });
+        if (input.operations.length) await announce(input.workspaceId, "sync:completed", { ...base, version: outcome.version });
         return { results: outcome.results, state: await readWorkspaceState(database, userId, input.workspaceId, device.id) };
       } catch (error) {
         realtime.toUser(userId, "sync:failed", base);
@@ -160,7 +164,7 @@ export function createSyncService(database: Database, realtime: Realtime) {
 
     async checkpoint(userId: string, device: Device, workspaceId: string, label: string, expectedVersion: number) {
       await database.$transaction(async (transaction) => {
-        const workspace = await lockOwnedWorkspace(transaction, userId, workspaceId);
+        const workspace = await lockWorkspace(transaction, userId, workspaceId, "EDITOR");
         assertVersion(workspace, expectedVersion);
         await transaction.workspace.update({ where: { id: workspaceId }, data: { savedVersion: workspace.version, savedDocument: toJson(workspace.document) } });
         await transaction.stateSnapshot.create({
@@ -168,13 +172,13 @@ export function createSyncService(database: Database, realtime: Realtime) {
         });
         await transaction.activityLog.create({ data: { userId, deviceId: device.id, workspaceId, type: "state.saved", message: `Saved version “${label}”` } });
       });
-      realtime.toUser(userId, "workspace:updated", { workspaceId, deviceId: device.id });
+      await announce(workspaceId, "workspace:updated", { workspaceId, deviceId: device.id });
       return readWorkspaceState(database, userId, workspaceId, device.id);
     },
 
     async restore(userId: string, device: Device, workspaceId: string, snapshotId: string, expectedVersion: number) {
       const version = await database.$transaction(async (transaction) => {
-        const workspace = await lockOwnedWorkspace(transaction, userId, workspaceId);
+        const workspace = await lockWorkspace(transaction, userId, workspaceId, "EDITOR");
         assertVersion(workspace, expectedVersion);
         const snapshot = await transaction.stateSnapshot.findFirst({ where: { id: snapshotId, workspaceId } });
         if (!snapshot) throw notFound("Version");
@@ -190,15 +194,15 @@ export function createSyncService(database: Database, realtime: Realtime) {
         await transaction.activityLog.create({ data: { userId, deviceId: device.id, workspaceId, type: "state.restored", message: label } });
         return state.version;
       });
-      realtime.toUser(userId, "state:changed", { workspaceId, deviceId: device.id, version });
+      await announce(workspaceId, "state:changed", { workspaceId, deviceId: device.id, version });
       return readWorkspaceState(database, userId, workspaceId, device.id);
     },
 
     async resolveConflict(userId: string, device: Device, conflictId: string, input: ResolveInput) {
-      const found = await database.conflict.findFirst({ where: { id: conflictId, workspace: { ownerId: userId } } });
+      const found = await database.conflict.findFirst({ where: { id: conflictId, workspace: { members: { some: { userId } } } } });
       if (!found) throw notFound("Conflict");
       const version = await database.$transaction(async (transaction) => {
-        const workspace = await lockOwnedWorkspace(transaction, userId, found.workspaceId);
+        const workspace = await lockWorkspace(transaction, userId, found.workspaceId, "EDITOR");
         const conflict = await transaction.conflict.findUniqueOrThrow({ where: { id: conflictId } });
         if (conflict.status !== "OPEN") throw new HttpError(409, "ALREADY_RESOLVED", "This conflict is already resolved");
         const current = workingStateOf(workspace);
@@ -232,8 +236,8 @@ export function createSyncService(database: Database, realtime: Realtime) {
         return state.version;
       });
       const payload = { workspaceId: found.workspaceId, deviceId: device.id, version, conflictId };
-      realtime.toUser(userId, "conflict:resolved", payload);
-      realtime.toUser(userId, "state:changed", payload);
+      await announce(found.workspaceId, "conflict:resolved", payload);
+      await announce(found.workspaceId, "state:changed", payload);
       return readWorkspaceState(database, userId, found.workspaceId, device.id);
     },
   };

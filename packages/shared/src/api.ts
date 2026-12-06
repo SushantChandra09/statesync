@@ -18,6 +18,10 @@ export const workspaceCreateSchema = z.object({
   description: z.string().trim().max(400).default(""),
   template: z.enum(["sales", "india", "blank"]).default("sales"),
 });
+export const workspaceRoleSchema = z.enum(["OWNER", "EDITOR", "VIEWER"]);
+export const shareRoleSchema = z.enum(["EDITOR", "VIEWER"]);
+export const shareSchema = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email address").max(200), role: shareRoleSchema });
+export const memberRoleSchema = z.object({ role: shareRoleSchema });
 export const workspaceUpdateSchema = z.object({ name: z.string().trim().min(2).max(80).optional(), description: z.string().trim().max(400).optional() });
 export const sequencedContextSchema = z.object({ sequence: z.number().int().min(0), value: contextSchema });
 export const sessionCreateSchema = z.object({ workspaceId: z.string().uuid() });
@@ -54,6 +58,23 @@ export interface Paged<T> {
   items: T[];
   nextCursor: string | null;
 }
+export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
+export interface MemberDto {
+  userId: string;
+  name: string;
+  email: string;
+  role: WorkspaceRole;
+  you: boolean;
+}
+export interface InviteDto {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+}
+export interface MembersDto {
+  members: MemberDto[];
+  invites: InviteDto[];
+}
 export interface UserDto {
   id: string;
   email: string;
@@ -85,6 +106,8 @@ export interface WorkspaceDto {
   openConflicts: number;
   unsavedFields: number;
   updatedAt: string;
+  role: WorkspaceRole;
+  ownerName: string;
 }
 export interface SessionDto {
   id: string;
@@ -151,6 +174,7 @@ export interface WorkspaceStateDto {
   context: { sequence: number; value: OperationalContext } | null;
   sessionId: string | null;
   openConflicts: ConflictDto[];
+  role: WorkspaceRole;
 }
 export interface OperationResultDto {
   operationId: string;

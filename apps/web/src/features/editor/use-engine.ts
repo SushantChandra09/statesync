@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { WorkspaceEngine } from "@/engine/workspace-engine";
 import { connectRealtime } from "@/lib/realtime";
 
@@ -9,9 +9,12 @@ interface Connection {
   deviceId: string;
   getToken: () => Promise<string | null> | string | null;
   online: boolean;
+  onRemoved?: () => void;
 }
 
-export function useEngineConnection({ engine, deviceId, getToken, online }: Connection) {
+export function useEngineConnection({ engine, deviceId, getToken, online, onRemoved }: Connection) {
+  const removed = useRef(onRemoved);
+  removed.current = onRemoved;
   useEffect(() => {
     if (!engine) return;
     engine.networkChanged();
@@ -21,6 +24,8 @@ export function useEngineConnection({ engine, deviceId, getToken, online }: Conn
       if (event === "connect") {
         socket.emit("workspace:join", { workspaceId: engine.workspaceId });
         refresh();
+      } else if (event === "workspace:updated" && payload.deleted && payload.workspaceId === engine.workspaceId) {
+        removed.current?.();
       } else if (["state:changed", "conflict:resolved", "conflict:detected"].includes(event) && payload.workspaceId === engine.workspaceId && payload.deviceId !== deviceId) {
         refresh();
       }

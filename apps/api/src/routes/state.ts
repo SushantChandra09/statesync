@@ -4,7 +4,7 @@ import { z } from "zod";
 import { deviceOf, requireDevice, userIdOf, type AppContext } from "../context";
 import { notFound, route, validate } from "../errors";
 import { toSnapshotDto } from "../services/dto";
-import { findOwnedWorkspace, readWorkspaceState } from "../services/workspaces";
+import { findWorkspace, readWorkspaceState } from "../services/workspaces";
 
 const workspaceParams = z.object({ workspaceId: z.string().uuid() });
 const snapshotParams = workspaceParams.extend({ snapshotId: z.string().uuid() });
@@ -30,7 +30,7 @@ export function stateRoutes(context: AppContext) {
   router.get("/:workspaceId/history", route(async (request, response) => {
     const { workspaceId } = validate(workspaceParams, request.params);
     const { cursor, limit } = validate(pageQuerySchema, request.query);
-    await findOwnedWorkspace(database, userIdOf(response), workspaceId);
+    await findWorkspace(database, userIdOf(response), workspaceId);
     const snapshots = await database.stateSnapshot.findMany({
       where: { workspaceId },
       include: { device: true },
@@ -44,7 +44,7 @@ export function stateRoutes(context: AppContext) {
 
   router.get("/:workspaceId/history/:snapshotId", route(async (request, response) => {
     const { workspaceId, snapshotId } = validate(snapshotParams, request.params);
-    await findOwnedWorkspace(database, userIdOf(response), workspaceId);
+    await findWorkspace(database, userIdOf(response), workspaceId);
     const snapshot = await database.stateSnapshot.findFirst({ where: { id: snapshotId, workspaceId }, include: { device: true } });
     if (!snapshot) throw notFound("Version");
     response.json({ data: { ...toSnapshotDto(snapshot), document: snapshot.document as unknown as WorkspaceDocument, changes: snapshot.changes as unknown as Change[] } });
@@ -58,7 +58,7 @@ export function stateRoutes(context: AppContext) {
 
   router.get("/:workspaceId/pending", route(async (request, response) => {
     const { workspaceId } = validate(workspaceParams, request.params);
-    const workspace = await findOwnedWorkspace(database, userIdOf(response), workspaceId);
+    const workspace = await findWorkspace(database, userIdOf(response), workspaceId);
     const sessions = await database.session.findMany({ where: { workspaceId }, include: { device: true } });
     const openConflicts = await database.conflict.count({ where: { workspaceId, status: "OPEN" } });
     response.json({

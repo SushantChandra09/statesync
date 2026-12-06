@@ -15,13 +15,14 @@ import {
   type WorkspaceDto,
   type DeviceDto,
   type FieldVersions,
+  type WorkspaceRole,
 } from "@statesync/shared";
 
 export const documentOf = (workspace: Workspace) => workspace.document as unknown as WorkspaceDocument;
 export const savedDocumentOf = (workspace: Workspace) => workspace.savedDocument as unknown as WorkspaceDocument;
 export const unsavedPaths = (workspace: Workspace) => diffDocuments(savedDocumentOf(workspace), documentOf(workspace)).map((change) => change.path);
 
-export const toWorkspaceDto = (workspace: Workspace, openConflicts: number): WorkspaceDto => ({
+export const toWorkspaceDto = (workspace: Workspace, openConflicts: number, role: WorkspaceRole, ownerName: string): WorkspaceDto => ({
   id: workspace.id,
   name: workspace.name,
   description: workspace.description,
@@ -31,6 +32,8 @@ export const toWorkspaceDto = (workspace: Workspace, openConflicts: number): Wor
   openConflicts,
   unsavedFields: unsavedPaths(workspace).length,
   updatedAt: workspace.updatedAt.toISOString(),
+  role,
+  ownerName,
 });
 
 export function toSessionDto(session: Session & { workspace: Workspace; device: Device }, connected: boolean, openConflicts: number): SessionDto {

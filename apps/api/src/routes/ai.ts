@@ -30,7 +30,7 @@ export function aiRoutes(context: AppContext) {
   router.post("/conflict-explanation", route(async (request, response) => {
     const { conflictId } = validate(aiConflictSchema, request.body);
     const userId = userIdOf(response);
-    const found = await database.conflict.findFirst({ where: { id: conflictId, workspace: { ownerId: userId } }, include: { workspace: true } });
+    const found = await database.conflict.findFirst({ where: { id: conflictId, workspace: { members: { some: { userId } } } }, include: { workspace: true } });
     if (!found) throw notFound("Conflict");
     const conflict = toConflictDto(found, found.workspace, await deviceNames(database, userId));
     const facts = { field: conflict.field, localDevice: conflict.localDevice, remoteDevice: conflict.remoteDevice, base: conflict.base, local: conflict.local, remote: conflict.latest };

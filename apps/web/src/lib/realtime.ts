@@ -7,6 +7,7 @@ export type RealtimeEvent = (typeof realtimeEvents)[number] | "connect";
 export interface RealtimePayload {
   workspaceId?: string;
   deviceId?: string;
+  deleted?: boolean;
 }
 
 export function connectRealtime(getToken: () => Promise<string | null> | string | null, deviceId: string, onEvent: (event: RealtimeEvent, payload: RealtimePayload) => void): Socket {

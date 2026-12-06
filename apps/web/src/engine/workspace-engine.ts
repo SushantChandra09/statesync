@@ -14,6 +14,7 @@ import {
   type SessionDto,
   type StageId,
   type WorkspaceDocument,
+  type WorkspaceRole,
   type WorkspaceStateDto,
 } from "@statesync/shared";
 import { ApiError, type EngineTransport } from "../lib/api-client";
@@ -34,6 +35,7 @@ export interface EngineSnapshot {
   syncStatus: SyncStatus;
   syncError: string | null;
   name: string;
+  role: WorkspaceRole;
   document: WorkspaceDocument;
   savedDocument: WorkspaceDocument;
   context: OperationalContext;
@@ -86,6 +88,7 @@ export class WorkspaceEngine {
       syncStatus: "synced",
       syncError: null,
       name: "",
+      role: "OWNER",
       document: placeholder,
       savedDocument: placeholder,
       context: createDefaultContext(options.workspaceId),
@@ -165,6 +168,7 @@ export class WorkspaceEngine {
       scope: this.options.scope,
       workspaceId: state.workspaceId,
       name: state.name,
+      role: state.role,
       serverDocument: state.document,
       savedDocument: state.savedDocument,
       version: state.version,
@@ -208,7 +212,7 @@ export class WorkspaceEngine {
   }
 
   edit(label: string, mutate: (draft: WorkspaceDocument) => void): boolean {
-    if (!this.replica) return false;
+    if (!this.replica || this.replica.role === "VIEWER") return false;
     const before = this.workingDocument();
     const draft = structuredClone(before);
     mutate(draft);
@@ -322,6 +326,9 @@ export class WorkspaceEngine {
       if (this.queue.length || this.replica.contextDirty) this.scheduleSync();
     } catch (error) {
       const retryable = error instanceof ApiError && error.retryable;
+      if (error instanceof ApiError && error.code === "INSUFFICIENT_ROLE") {
+        await this.options.transport.fetchState(this.workspaceId).then((state) => this.adopt(state), () => undefined);
+      }
       this.publish({ syncError: error instanceof Error ? error.message : "Synchronization failed" });
       if (retryable && this.options.isOnline()) {
         this.failures += 1;
@@ -331,7 +338,9 @@ export class WorkspaceEngine {
   }
 
   adopt(state: WorkspaceStateDto) {
-    if (!this.replica || state.version < this.replica.version) return;
+    if (!this.replica) return;
+    if (state.role !== this.replica.role) this.replica = { ...this.replica, role: state.role };
+    if (state.version < this.replica.version) return this.publish({});
     this.replica = { ...this.replica, ...this.replicaFrom(state) };
     this.publish({});
   }
@@ -393,6 +402,7 @@ export class WorkspaceEngine {
       ...(replica
         ? {
             name: replica.name,
+            role: replica.role ?? "OWNER",
             document: this.workingDocument(),
             savedDocument: replica.savedDocument,
             context: replica.context,

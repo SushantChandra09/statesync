@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Spinner } from "@/components/ui/primitives";
@@ -11,11 +12,11 @@ import { guardSession } from "@/lib/session-guard";
 import { localStore } from "@/lib/store";
 import { useOnline } from "@/lib/use-online";
 
-function ActiveWorkspace({ engine }: { engine: WorkspaceEngine }) {
+function ActiveWorkspace({ engine, onLeft }: { engine: WorkspaceEngine; onLeft: () => void }) {
   const snapshot = useEngine(engine);
   usePageScroll(engine, snapshot.ready, snapshot.recovery?.session.id);
   const currentDeviceId = useAuth((auth) => auth.session?.deviceId);
-  return <Editor engine={engine} client={api} floatingNotices dataEntry currentDeviceId={currentDeviceId} />;
+  return <Editor engine={engine} client={api} floatingNotices dataEntry share={{ onLeft }} currentDeviceId={currentDeviceId} />;
 }
 
 export default function WorkspacePage() {
@@ -46,7 +47,13 @@ export default function WorkspacePage() {
   }, [userId, workspaceId]);
 
 
-  useEngineConnection({ engine, deviceId: session?.deviceId ?? "", getToken: authToken, online });
+  const queryClient = useQueryClient();
+  const leave = () => {
+    void queryClient.invalidateQueries();
+    navigate("/app");
+  };
 
-  return engine && engine.workspaceId === workspaceId ? <ActiveWorkspace key={workspaceId} engine={engine} /> : <Spinner />;
+  useEngineConnection({ engine, deviceId: session?.deviceId ?? "", getToken: authToken, online, onRemoved: leave });
+
+  return engine && engine.workspaceId === workspaceId ? <ActiveWorkspace key={workspaceId} engine={engine} onLeft={leave} /> : <Spinner />;
 }
