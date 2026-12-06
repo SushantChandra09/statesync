@@ -139,14 +139,6 @@ export default function Landing() {
         <Playground />
       </section>
 
-      <section aria-labelledby="anywhere" className="mb-16 grid items-center gap-6 rounded-xl border bg-surface p-6 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div>
-          <h2 id="anywhere" className="text-2xl font-semibold tracking-tight">It works on other websites too</h2>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted">Add one line of code to any site and its visitors can carry on from another device. Fill in the demo shop, scan the code with your phone and the form is already filled in. Passwords and card numbers are never saved.</p>
-        </div>
-        <Button asChild variant="primary" size="lg"><a href="/shop-demo/">Open the demo shop <ArrowRight size={17} /></a></Button>
-      </section>
-
       <section className="grid gap-3 pb-16 sm:grid-cols-2 lg:grid-cols-4">
         {features.map(({ icon: Icon, title, text }) => (
           <Card key={title} className="p-5"><Icon size={20} className="text-primary" /><h3 className="mt-3 text-base font-medium">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted">{text}</p></Card>
