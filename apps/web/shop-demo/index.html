@@ -17,6 +17,9 @@
       header.site div { max-width: 960px; margin: 0 auto; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }
       header.site strong { font-family: Georgia, "Times New Roman", serif; font-size: 22px; letter-spacing: 0.01em; }
       header.site span { font-size: 14px; opacity: 0.85; }
+      header.site .back { color: #fff; font-size: 14px; text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; padding: 4px 14px; }
+      header.site .back:hover { background: rgba(255, 255, 255, 0.14); }
+      header.site div.right { max-width: none; margin: 0; padding: 0; gap: 8px 14px; justify-content: flex-end; align-items: center; }
       main { max-width: 960px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
       main > * { min-width: 0; }
       @media (min-width: 860px) { main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; } .wide { grid-column: 1 / -1; } }
@@ -61,7 +64,10 @@
     <header class="site">
       <div>
         <strong>Kaveri Handlooms</strong>
-        <span>Demo shop · no real orders or payments</span>
+        <div class="right">
+          <span>Demo shop · no real orders or payments</span>
+          <a class="back" href="/">&larr; Back to StateSync</a>
+        </div>
       </div>
     </header>
     <main>

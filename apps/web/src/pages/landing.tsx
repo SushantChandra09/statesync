@@ -100,7 +100,14 @@ export default function Landing() {
             <Button asChild variant="primary" size="lg" className="h-14 px-8 text-base"><Link to="/demo">Start Live Demo <ArrowRight size={17} /></Link></Button>
             <Button asChild size="lg" className="h-14 px-6 text-base"><Link to={authenticated ? "/app" : "/register"}>Create a workspace</Link></Button>
           </div>
-          <p className="mt-3 text-sm text-muted">The demo needs no account. <a href="/shop-demo/" className="text-foreground underline underline-offset-4">See it on an ordinary website</a></p>
+          <p className="mt-3 text-sm text-muted">The demo needs no account.</p>
+          <a href="/shop-demo/" className="mt-6 flex max-w-xl items-center justify-between gap-4 rounded-xl border border-primary/40 bg-surface p-4 transition-colors hover:border-primary">
+            <span>
+              <span className="block text-base font-medium">See it on an ordinary website</span>
+              <span className="mt-1 block text-sm text-muted">A demo shop with one line of code added. Fill in the form, scan the code and carry on from your phone.</span>
+            </span>
+            <ArrowRight size={18} className="shrink-0 text-primary" />
+          </a>
         </div>
         <figure className="rounded-2xl border-2 border-primary/60 bg-surface p-5 shadow-2xl shadow-black/50">
           <p className="flex items-center gap-2 text-sm text-warning"><WifiOff size={15} /> Laptop A lost its connection</p>
