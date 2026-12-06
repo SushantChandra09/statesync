@@ -100,7 +100,7 @@ export default function Landing() {
             <Button asChild variant="primary" size="lg" className="h-14 px-8 text-base"><Link to="/demo">Start Live Demo <ArrowRight size={17} /></Link></Button>
             <Button asChild size="lg" className="h-14 px-6 text-base"><Link to={authenticated ? "/app" : "/register"}>Create a workspace</Link></Button>
           </div>
-          <p className="mt-3 text-sm text-muted">The demo needs no account.</p>
+          <p className="mt-3 text-sm text-muted">The demo needs no account. <a href="/shop-demo/" className="text-foreground underline underline-offset-4">See it on an ordinary website</a></p>
         </div>
         <figure className="rounded-2xl border-2 border-primary/60 bg-surface p-5 shadow-2xl shadow-black/50">
           <p className="flex items-center gap-2 text-sm text-warning"><WifiOff size={15} /> Laptop A lost its connection</p>
@@ -130,6 +130,14 @@ export default function Landing() {
         <h2 className="text-2xl font-semibold tracking-tight">Try it: two devices edit the same dashboard</h2>
         <p className="mb-5 mt-2 text-base text-muted">Change either side. Different edits combine. If both change the same thing, you decide.</p>
         <Playground />
+      </section>
+
+      <section aria-labelledby="anywhere" className="mb-16 grid items-center gap-6 rounded-xl border bg-surface p-6 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div>
+          <h2 id="anywhere" className="text-2xl font-semibold tracking-tight">It works on other websites too</h2>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted">Add one line of code to any site and its visitors can carry on from another device. Fill in the demo shop, scan the code with your phone and the form is already filled in. Passwords and card numbers are never saved.</p>
+        </div>
+        <Button asChild variant="primary" size="lg"><a href="/shop-demo/">Open the demo shop <ArrowRight size={17} /></a></Button>
       </section>
 
       <section className="grid gap-3 pb-16 sm:grid-cols-2 lg:grid-cols-4">
