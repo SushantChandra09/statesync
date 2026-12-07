@@ -33,6 +33,8 @@ const styles = `
 .root { position: fixed; left: 12px; bottom: 12px; z-index: 2147483000; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; max-width: calc(100vw - 24px); color: #14161c; }
 button { font: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill.go { border-color: #4f46e5; background: #4f46e5; color: #fff; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d5d8e0; border-radius: 999px; background: #fff; color: #14161c; font-size: 13px; box-shadow: 0 4px 16px rgba(20, 22, 28, 0.18); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #8b90a0; }
 .dot[data-state="saved"] { background: #16a34a; }
@@ -101,7 +103,10 @@ export function createBadge(host: BadgeHost): Badge {
     element("p", { className: "never", textContent: "Passwords, card numbers and codes are never saved." }),
     eraseButton,
   );
-  root.append(notices, panel, pill);
+  const shortcut = element("button", { className: "pill go", type: "button", textContent: "Continue on another device" });
+  shortcut.setAttribute("aria-controls", "statesync-panel");
+  const bar = element("div", { className: "bar" }, [pill, shortcut]);
+  root.append(notices, panel, bar);
   shadow.append(style, root);
 
   const toggle = (open: boolean) => {
@@ -118,7 +123,7 @@ export function createBadge(host: BadgeHost): Badge {
     }
   });
 
-  linkButton.addEventListener("click", () => {
+  const showLink = () => {
     view.replaceChildren(element("p", { textContent: "Preparing your link…" }));
     host.link().then(
       (url) => {
@@ -143,6 +148,12 @@ export function createBadge(host: BadgeHost): Badge {
       },
       () => void view.replaceChildren(element("p", { textContent: "The link could not be created. Check your connection and try again." })),
     );
+  };
+
+  linkButton.addEventListener("click", showLink);
+  shortcut.addEventListener("click", () => {
+    toggle(true);
+    showLink();
   });
 
   savedButton.addEventListener("click", () => {
