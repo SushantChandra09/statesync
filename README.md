@@ -14,7 +14,7 @@ Web apps save documents and forget the person's place. A dropped connection, a c
 - Context capture: route, stage, selection, open panels, tabs, open dialog and its draft, search text, page, canvas and inspector scroll.
 - Offline first: IndexedDB replica and operation queue, service worker app shell, foreground retry with backoff, Background Sync where available.
 - Field-level merge with explicit conflicts, idempotent operations and row-locked transactions.
-- Resume any website: one script tag saves what a visitor types, their step and scroll position, and restores it on another device through a QR code or link. A demo shop at `/shop-demo/` uses it.
+- Resume any website: one script tag saves what a visitor types, their step and scroll position, and restores it on another device through a QR code or link. A demo shop at `/shop-demo/` uses it, and the home page links to it.
 - Sharing and roles: owners invite people by email as editors or viewers. The API checks the role on every request and socket join, viewers get a read-only dashboard, and changes reach everyone's devices.
 - Manual data entry: add or remove your own sales figures; charts include them and they sync, work offline and appear in version history.
 - Unexpected close notice: if the browser dies while a workspace is open, reopening it reports the restored stage, last action and unsynced changes.
@@ -22,6 +22,104 @@ Web apps save documents and forget the person's place. A dropped connection, a c
 - Version history (compare, inspect, restore), conflict center, device management with revocation.
 - Gemini summaries, conflict explanations and next-step suggestions, with deterministic fallback.
 - Live demo with two simulated devices running the production engine, using a fictional Indian online store (BazaarNova) with rupee amounts and Indian regions.
+
+## Try it yourself
+
+Everything below runs on the live site. Use the main URL, https://statesync-plum.vercel.app. The first request after an idle period can take up to a minute while the free backend wakes up.
+
+### 1. Two minutes, no account
+
+1. Open the site and press **Start Live Demo**.
+2. Press **Auto play**, or **Run next step** 15 times. Laptop A and Tablet B edit the same workspace, one goes offline, a real conflict appears and is resolved, and the final step shows both documents identical.
+3. Switch between the device tabs to see each device's own context.
+
+The disconnect button in the demo is a labelled simulation. Sections 3 to 5 use real browsers.
+
+### 2. Create a workspace with your own account
+
+1. Create an account and sign in.
+2. Create a workspace from the **Sales** template (it has enough content to scroll).
+3. Change a title, add a widget, add a follow-up and type a note. Wait for the status to show saved.
+
+### 3. Resume on a second device (scroll, stage, selection, drafts)
+
+Use a phone and a laptop, or two different browsers. Sign in to the same account on both and open the same workspace.
+
+1. On device 1, move to another stage, select a widget, open a panel, and scroll the page, the canvas and the inspector well down. Wait two seconds after each scroll.
+2. Type half a note without finishing it.
+3. On device 2, open the workspace. A banner offers the newer session from device 1. Press **Restore that context**.
+4. Expected: device 2 shows the same stage, selection, open panels and draft, and scrolls to the same position.
+
+Scroll is restored in pixels, so it can land slightly differently if the screens are very different sizes.
+
+### 4. Scroll and stage restoration after a reload (one device)
+
+1. Open a workspace, go to a later stage and scroll down.
+2. Wait two seconds, then hard refresh (Ctrl+Shift+R or Cmd+Shift+R), or close the tab and reopen it.
+3. Expected: the same stage, selection and scroll position return.
+
+### 5. Offline restoration
+
+1. Open the workspace once while online so the app is cached on this device.
+2. Turn off Wi-Fi, or in browser developer tools open **Network** and choose **Offline**.
+3. Edit a field, add a widget and scroll. The changes are kept on the device.
+4. Reload the page while still offline. Expected: the app opens and your changes and position are still there.
+5. Turn the connection back on. Expected: the queued changes are sent, the status shows saved, and a second device receives them.
+
+### 6. More than two devices
+
+1. Open the same workspace on three or more places: for example your phone, your laptop and a private window or second browser profile, all signed in to the same account.
+2. Open the Devices page. Expected: each one is listed by name.
+3. Edit different fields on each device. Expected: every device converges to the same document, with no conflict, because the merge is per field.
+4. Revoke one device from the Devices page. Expected: that device is signed out and its changes stop being accepted.
+
+### 7. A real conflict
+
+1. Take one device offline and change the title.
+2. On another device, change the same title and let it save.
+3. Bring the first device back online. Expected: a conflict appears in the Conflict Center showing the base, local and remote values. Nothing is overwritten until you choose. Resolve it and check that both devices show the same title.
+
+### 8. Sharing and roles
+
+1. In a workspace, press **Share**. Invite a second email address as **Viewer**.
+2. Create that account in another browser profile and sign in. The workspace appears in the list.
+3. Expected: the viewer sees a read-only dashboard and cannot edit. The server rejects edits from a viewer with a 403 as well.
+4. Change the role to **Editor**. Expected: the other person can now edit, and changes appear on the owner's devices live.
+5. Remove the person. Expected: the workspace disappears from their list.
+
+### 9. Version history, recovery and the unexpected close notice
+
+1. Open **History**, compare two versions, and restore an older one. The restore is itself a new version.
+2. Open the **Recovery Center** to see the confidence score and what could not be reconstructed.
+3. With a workspace open, force-close the browser (not the tab), then reopen the workspace. Expected: a notice reports the restored stage, the last action and any unsynced changes. This works only in browsers with the Web Locks API.
+
+### 10. The same idea on an ordinary website
+
+The demo shop at https://statesync-plum.vercel.app/shop-demo/ is a plain page with one script tag. It is not part of the workspace app.
+
+1. On the home page, press **See it on an ordinary website**, or open the address above.
+2. Fill in the form fields, choose a delivery option, add items and scroll down. A **Saved** pill and a **Continue on another device** button appear at the bottom of the page.
+3. Press **Continue on another device**. Scan the QR code with a phone, or open the link in another browser.
+4. Expected: the fields are filled in, the position and step are restored, and an **Undo** is offered. Fields you had already typed on that device are never overwritten.
+5. Type something on one device. Expected: the other asks before applying it.
+6. Offline: switch the connection off, type, then switch it on. Expected: the changes arrive.
+7. Press the **Saved** pill and open **What is saved**. Press **Delete** to remove everything.
+8. Privacy check: type into the password or card field. Expected: it is not saved and not listed.
+
+Press **Back to StateSync** at the top of the shop to return to the home page.
+
+### What to look for
+
+| Claim | Where to see it |
+| --- | --- |
+| Stage, selection, panels, drafts and scroll come back on another device | Section 3 |
+| Position survives a reload or a closed tab | Section 4 |
+| Offline edits are kept and sent later | Section 5 |
+| Any number of devices converge | Section 6 |
+| Conflicts are explicit, never silent | Section 7 |
+| Roles are enforced by the server | Section 8 |
+| Nothing is lost on a crash | Section 9 |
+| It works on a site that is not StateSync | Section 10 |
 
 ## Stack
 
@@ -124,7 +222,7 @@ Add one line to any page:
 
 What it does:
 - Saves form fields (text, selects, radios, checkboxes, details sections), the scroll position and the current route, as the visitor works. Changes are sent as small per-field updates, so two devices editing different fields never conflict.
-- Shows a small StateSync button. It opens a panel with a QR code and link to continue on another device, a list of what is saved, and a button that deletes everything.
+- Shows a small bar with a **Saved** pill and a **Continue on another device** button, both visible without opening anything. The button opens a panel with a QR code and link. The pill opens a list of what is saved and a button that deletes everything.
 - On the other device it fills in empty fields only. It never overwrites something the visitor already typed, and it offers an Undo. If the other device changes the page later, the visitor is asked before anything is applied.
 - Offline changes wait in IndexedDB and are sent when the connection returns.
 
@@ -204,7 +302,7 @@ Run one API instance. Socket presence is in memory.
 
 ## Demo
 
-Open `/demo` or press **Start Live Demo**. Use **Run next step** or **Auto play**. The 15 steps create a workspace, edit on Laptop A, disconnect it, queue edits, restore on Tablet B, create a real conflict, resolve it, verify both documents are identical and show the timeline. Switch devices with the tabs. At step 13 you can pick a resolution in the card yourself.
+The home page also links to the demo shop under the demo buttons. Open `/demo` or press **Start Live Demo**. Use **Run next step** or **Auto play**. The 15 steps create a workspace, edit on Laptop A, disconnect it, queue edits, restore on Tablet B, create a real conflict, resolve it, verify both documents are identical and show the timeline. Switch devices with the tabs. At step 13 you can pick a resolution in the card yourself.
 
 The disconnect button is a labelled simulation that blocks that device's requests. For genuine offline testing use a production build, open a workspace once, then choose Offline in browser developer tools, edit and reload.
 
@@ -240,4 +338,4 @@ npm run typecheck
 - The access token is kept in IndexedDB so the app can reopen offline.
 - Automated browser checks were run in Chromium only.
 - Unexpected closes are detected only in browsers with the Web Locks API. A force quit, or the system discarding a tab, looks the same as a crash. An open workspace is marked in IndexedDB, and a clean close is also flagged in `localStorage`.
-- It restores state inside StateSync only, not on other websites. There is no SDK or browser extension.
+- There is no browser extension. A page has to include the script tag itself. Anyone holding a saved page's link can continue it, so the link should be treated as private.
